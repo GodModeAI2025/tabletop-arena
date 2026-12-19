@@ -404,14 +404,45 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       const v = await new Promise(res => {
         try { const r = idb.transaction("kv","readonly").objectStore("kv").get("host"); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); }
       });
-      if (v) return v;
+      if(v){
+        try{
+          const backup=JSON.parse(localStorage.getItem(LS_KEY));
+          if(backup?.storedAt>(v.storedAt||0))return backup
+        }catch{}
+        return v
+      }
     }
-    try { const raw = localStorage.getItem(LS_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    try{return JSON.parse(localStorage.getItem(LS_KEY))}catch{return null}
   }
-  function saveHostState() {
+    let writeFailed=false;
+    function writeResult(ok){
+      writeFailed=!ok;
+      let el=document.getElementById("writeProblem");
+      if(ok){el?.remove();return true}
+      const status=document.getElementById("saveStatus");
+      if(status){status.className="pill";status.textContent="Nicht gespeichert"}
+      if(!el){
+        el=document.createElement("div");el.id="writeProblem";el.setAttribute("role","alert");
+        el.style.cssText="padding:10px 16px;background:#711c3b;color:white;overflow-wrap:anywhere";
+        el.textContent="Speichern fehlgeschlagen. Diesen Tab offen lassen und die Daten vor dem Schließen sichern.";
+        document.body.prepend(el)
+      }
+      return false
+    }
+    window.addEventListener("beforeunload",e=>{if(writeFailed){e.preventDefault();e.returnValue=""}});
+  function saveHostState(){
     if(role!=="host")return;
-    try { localStorage.setItem(LS_KEY, JSON.stringify(hostState)); } catch (e) {}
-    if (idb) try { idb.transaction("kv","readwrite").objectStore("kv").put(hostState, "host"); } catch (e) {}
+    const data={...hostState,storedAt:Date.now()};
+    let mirrored=false;
+    try{localStorage.setItem(LS_KEY,JSON.stringify(data));mirrored=true}catch{}
+    if(idb)try{
+      const tx=idb.transaction("kv","readwrite");
+      tx.objectStore("kv").put(data,"host");
+      tx.oncomplete=()=>writeResult(true);
+      tx.onabort=()=>writeResult(mirrored);
+      return
+    }catch{}
+    writeResult(mirrored)
   }
 
   function makeDemoHostState() {
@@ -474,6 +505,11 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     sendRaw({ type: "STATE_VIEW", payload: buildPublicView() });
   }
 
+  function validFigures(list){
+    return Array.isArray(list)&&new Set(list.map(f=>f?.id)).size===list.length&&list.every(f=>
+      typeof f?.id==="string"&&typeof f.name==="string"&&["player","npc","enemy"].includes(f.type)&&
+      (f.ini==null||Number.isFinite(f.ini))&&Number.isInteger(f.gx)&&f.gx>=0&&f.gx<COLS&&Number.isInteger(f.gy)&&f.gy>=0&&f.gy<ROWS)
+  }
   function handlePacket(raw, transport) {
     if(typeof raw==="string"&&raw.length>500000)return;
     let msg;
@@ -542,9 +578,13 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         $("#top-latency").textContent = "Latenz: " + msg.rttMs + " ms";
       } else if (msg.type === "STATE_VIEW") {
         const v=msg.payload;
-        if(!v||!Array.isArray(v.publicLog)||!Array.isArray(v.publicFigures)||!v.publicFigures.every(f=>f&&typeof f.name==="string"&&Number.isInteger(f.gx)&&f.gx>=0&&f.gx<COLS&&Number.isInteger(f.gy)&&f.gy>=0&&f.gy<ROWS))return;
+        if(!v||!Array.isArray(v.publicLog)||!v.publicLog.every(l=>typeof l?.text==="string")||!validFigures(v.publicFigures)||!Number.isInteger(v.round))return;
         playerState.connected = true;
-        playerState.view = msg.payload;
+        playerState.view={
+          room:v.room,round:v.round,turnIndex:v.turnIndex,activeFigureId:v.activeFigureId,
+          publicFigures:v.publicFigures.map(({id,name,type,status,ini,gx,gy,color})=>({id,name,type,status,ini,gx,gy,color})),
+          publicLog:v.publicLog.map(({id,ts,text})=>({id,ts,text}))
+        };
         $("#p-conn-status").textContent = "Verbunden mit Host (" + transport + ")";
         $("#p-conn-status").className = "pill live";
         renderPlayer();
@@ -926,7 +966,9 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         const obj = JSON.parse(r.result);
         if(role!=="host"||!confirm("Begegnung ersetzen? Öffentliche Exporte enthalten keine SL-Daten."))return;
         if(Array.isArray(obj.publicFigures)){obj.figures=obj.publicFigures.map(f=>({...f,hp:1,maxHp:1,hidden:false,secretIniBonus:0}));obj.log=obj.publicLog;obj.turnIndex=Math.max(0,obj.turnIndex)}
-        if (Array.isArray(obj.figures)&&Array.isArray(obj.log)&&obj.figures.every(f=>f&&typeof f.id==="string"&&typeof f.name==="string")) { hostState = obj; saveHostState(); renderHost(); broadcastPublicView(); $("#dlg-io").close(); toast("Begegnung geladen"); }
+        if(!validFigures(obj.figures)||!obj.figures.every(f=>Number.isFinite(f.hp)&&Number.isFinite(f.maxHp)&&Number.isFinite(f.secretIniBonus||0))||
+          !Array.isArray(obj.log)||!obj.log.every(l=>typeof l?.text==="string")||typeof obj.room!=="string"||!Number.isInteger(obj.round)||!Number.isInteger(obj.turnIndex)||obj.turnIndex<0)throw Error();
+        hostState=obj;bindTransport(obj.room);saveHostState();renderHost();broadcastPublicView();$("#dlg-io").close();toast("Begegnung geladen");
       } catch (err) { toast("Ungültige Datei"); }
     };
     r.readAsText(f);
