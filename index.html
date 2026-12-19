@@ -166,7 +166,15 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 @media screen and (prefers-color-scheme:dark){
  .hero-roll{background:linear-gradient(130deg,#5135ad,#49259c)}
 }
-</style>
+
+    button:disabled{cursor:not-allowed}
+    dialog [role=status].dialog-notice{display:block;position:sticky;top:0;z-index:5;overflow-wrap:anywhere;padding:10px 14px;background:#302651;color:#fff}
+    summary{cursor:pointer;min-height:44px;padding-block:10px}
+    @media(pointer:coarse),(max-width:620px){button:not([data-fid]){min-height:44px}}
+tr.active-turn td{background:var(--pale)!important}
+      .active-turn .ini-val,table td:nth-child(6),table td:nth-child(6) strong,.brand.pill{color:var(--ink)!important}
+      td .brand.pill{background:var(--pale)!important}
+  </style>
 </head>
 <body>
 <header class="topbar">
@@ -186,7 +194,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     <span class="pill brand">Raum: <span id="top-room">ARENA-2026</span></span>
     <span class="pill live" id="top-latency">Host aktiv</span>
     <button class="btn" id="btn-net">Netzwerk / STUN-TURN</button>
-    <button class="btn" id="btn-io">Backup</button>
+    <button class="btn" id="btn-io">Tischdaten</button>
   </div>
 </header>
 
@@ -214,7 +222,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
           </div>
           <div class="figure-create" style="display:grid;grid-template-columns:1.3fr .8fr .7fr .7fr auto;gap:8px;margin-top:12px">
             <input type="text" id="new-fig-name" placeholder="Neue Figur (z. B. Kobra, Wache)">
-            <select id="new-fig-type"><option value="player">Spieler</option><option value="npc">NSC</option><option value="enemy">Gegner</option></select>
+            <select id="new-fig-type" aria-label="Figurentyp"><option value="player">Spieler</option><option value="npc">NSC</option><option value="enemy">Gegner</option></select>
             <input type="number" id="new-fig-hp" value="20" placeholder="LP">
             <input type="number" id="new-fig-bonus" value="2" placeholder="Geheim-Bonus">
             <button class="btn primary" id="h-add-fig">+ Figur</button>
@@ -262,9 +270,10 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Raum-Code
           <input type="text" id="p-room" value="ARENA-2026">
         </label>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Deine Figur
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Gemeinsam gesteuerte Figur
           <select id="p-figure" style="min-width:190px"><option value="">— Warte auf Host —</option></select>
         </label>
+        <small>Die Auswahl ist freiwillig. Mehrere Spieler können dieselbe Figur steuern. Sprecht euch vor der Initiative ab.</small>
         <button class="btn primary" id="p-connect">Mit Host verbinden</button>
         <span class="pill warn" id="p-conn-status">Nicht verbunden</span>
       </div>
@@ -282,7 +291,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         </div>
 
         <div class="card">
-          <h2><span>Würfel-Anfrage an Host senden</span><button class="btn primary" id="p-roll-ini">⚡ Ini würfeln</button></h2>
+          <h2><span>Würfel-Anfrage an Host senden</span><button class="btn primary" id="p-roll-ini" disabled title="Zuerst eine Figur wählen">Initiative anfragen</button></h2>
           <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
             <label style="font-size:12.5px">Anzahl <input type="number" id="p-die-cnt" value="1" min="1" max="10" style="width:62px"></label>
             <label style="font-size:12.5px">Bonus <input type="number" id="p-die-mod" value="0" style="width:66px"></label>
@@ -316,7 +325,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
 <!-- NETWORK / WEBRTC DIALOG -->
 <dialog id="dlg-net">
-  <div class="dlg-head"><h3>Netzwerk, WebRTC &amp; STUN/TURN-Konfiguration</h3><button class="btn sm" onclick="document.getElementById('dlg-net').close()">✕</button></div>
+  <div class="dlg-head"><h3>Netzwerk, WebRTC &amp; STUN/TURN-Konfiguration</h3><button class="btn sm" onclick="document.getElementById('dlg-net').close()" aria-label="Schließen">✕</button></div>
   <div class="dlg-body">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Raum-Code (BroadcastChannel)
@@ -333,7 +342,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       <button class="btn primary sm" id="net-apply-room">Raum übernehmen</button>
       <button class="btn sm" id="rtc-offer">1. WebRTC Offer (Host)</button>
       <button class="btn sm" id="rtc-answer">2. WebRTC Answer (Spieler)</button>
-      <button class="btn sm" id="rtc-accept">3. Answer annehmen (Host)</button>
+      <button class="btn sm" id="rtc-accept">3. Antwort übernehmen (Host)</button>
     </div>
     <textarea id="rtc-sdp" rows="4" class="mono" placeholder="WebRTC SDP Offer/Answer hier kopieren oder einfügen …"></textarea>
     <div id="net-status" style="font-size:12.5px;color:var(--sub)">BroadcastChannel aktiv für lokale Tabs; WebRTC bereit für Geräteübergreifend.</div>
@@ -342,11 +351,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
 <!-- BACKUP DIALOG -->
 <dialog id="dlg-io">
-  <div class="dlg-head"><h3>Begegnung sichern &amp; laden</h3><button class="btn sm" onclick="document.getElementById('dlg-io').close()">✕</button></div>
+  <div class="dlg-head"><h3>Öffentliche Tischansicht und lokale Daten</h3><button class="btn sm" onclick="document.getElementById('dlg-io').close()" aria-label="Schließen">✕</button></div>
   <div class="dlg-body">
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn primary" id="io-exp">Host-Begegnung als JSON exportieren</button>
-      <label class="btn">JSON laden<input type="file" id="io-imp" accept=".json,application/json" hidden></label>
+      <p>Der private Spielstand bleibt im Browser der Spielleitung. Das öffentliche JSON enthält weder Lebenspunkte noch verdeckte Figuren oder geheime Regeln. Beim Einlesen werden nur Position, Initiative und Status bereits bekannter öffentlicher Figuren übernommen.</p>
+      <button class="btn primary" id="io-exp">Öffentliche Tischansicht als JSON exportieren</button>
+      <button type="button" class="btn" data-file="io-imp">Tischdaten aus JSON übernehmen</button><input type="file" id="io-imp" accept=".json,application/json" hidden>
       <button class="btn danger" id="io-reset">Standard-Begegnung laden</button>
     </div>
   </div>
@@ -364,6 +374,15 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   const COLS = 12, ROWS = 8;
 
   function toast(msg) {
+      const dialog=document.querySelector("dialog[open]");
+      if(dialog){
+        let box=dialog.querySelector(".dialog-notice");
+        if(!box){
+          box=document.createElement("div");box.className="dialog-notice";box.setAttribute("role","status");dialog.prepend(box)
+        }
+        box.textContent=msg;clearTimeout(box._timer);box._timer=setTimeout(()=>box.remove(),4500)
+      }
+
     const el = $("#toast"); el.textContent = msg; el.classList.add("show");
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400);
   }
@@ -539,7 +558,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       } else if (msg.type === "ROLL_REQ") {
         if(!connectedClients.has(msg.clientId)||typeof msg.requestId!=="string"||!msg.requestId||msg.requestId.length>128||!["init","custom"].includes(msg.kind)||![msg.sides,msg.count,msg.bonus].every(Number.isSafeInteger)||msg.sides<2||msg.sides>1000||msg.count<1||msg.count>20||Math.abs(msg.bonus)>1000)return;
         const fig = hostState.figures.find(f => f.id === msg.figureId&&f.type==="player"&&!f.hidden);
-        if((msg.kind==="init"||msg.figureId)&&!fig)return;
+        if((msg.kind==="init"||msg.figureId)&&(!fig||connectedClients.get(msg.clientId).figureId!==fig.id))return;
         const seen=hostState.processed??=[];
         if(seen.includes(msg.requestId))return;seen.push(msg.requestId);
         if(seen.length>2048)seen.shift();
@@ -626,15 +645,15 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         '<td><strong>' + esc(f.name) + '</strong>' + (isTurn ? ' <span class="pill brand">Am Zug</span>' : '') + '</td>' +
         '<td>' + typeLabel + '</td>' +
         '<td style="white-space:nowrap">' +
-          '<button class="btn sm" data-hp="-1" data-fid="' + esc(f.id) + '">−</button> ' +
+          '<button class="btn sm" aria-label="Lebenspunkt abziehen · '+esc(f.name)+'" data-hp="-1" data-fid="' + esc(f.id) + '">−</button> ' +
           '<strong style="font-variant-numeric:tabular-nums">' + f.hp + '/' + f.maxHp + '</strong> ' +
-          '<button class="btn sm" data-hp="1" data-fid="' + esc(f.id) + '">+</button>' +
+          '<button class="btn sm" aria-label="Lebenspunkt hinzufügen · '+esc(f.name)+'" data-hp="1" data-fid="' + esc(f.id) + '">+</button>' +
         '</td>' +
-        '<td><input type="text" value="' + esc(f.status) + '" data-st-fid="' + esc(f.id) + '" style="width:105px;padding:4px 7px;font-size:12px"></td>' +
+        '<td><input type="text" value="' + esc(f.status) + '" aria-label="Status · '+esc(f.name)+'" data-st-fid="' + esc(f.id) + '" style="width:105px;padding:4px 7px;font-size:12px"></td>' +
         '<td style="font-size:12px;color:var(--error)">Bonus +' + (f.secretIniBonus || 0) + (f.hidden ? ' · <strong>Verdeckt</strong>' : '') + '</td>' +
         '<td style="white-space:nowrap">' +
-          '<button class="btn sm" data-toggle-hide="' + esc(f.id) + '">' + (f.hidden ? "Aufdecken" : "Verdecken") + '</button> ' +
-          '<button class="btn sm danger" data-del-fig="' + esc(f.id) + '">✕</button>' +
+          '<button class="btn sm" aria-label="'+(f.hidden?"Aufdecken":"Verdecken")+' · '+esc(f.name)+'" data-toggle-hide="' + esc(f.id) + '">' + (f.hidden ? "Aufdecken" : "Verdecken") + '</button> ' +
+          '<button class="btn sm danger" data-del-fig="' + esc(f.id) + '">Figur „'+esc(f.name)+'“ löschen</button>' +
         '</td></tr>';
     }).join("");
 
@@ -651,7 +670,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       if (f) { f.hidden = !f.hidden; saveHostState(); renderHost(); broadcastPublicView(); }
     });
     document.querySelectorAll("[data-del-fig]").forEach(b => b.onclick = () => {
-      hostState.figures = hostState.figures.filter(x => x.id !== b.dataset.delFig);
+      const f=hostState.figures.find(x=>x.id===b.dataset.delFig);
+      if(role!=="host"||!f||!confirm("Figur „"+f.name+"“ vom Tisch entfernen? Die Änderung gilt auch für verbundene Spieler."))return;
+      const active=getSortedFigures()[hostState.turnIndex]?.id;
+      hostState.figures = hostState.figures.filter(x => x.id !== f.id);
+      for(const client of connectedClients.values())if(client.figureId===f.id)client.figureId="";
+      hostState.turnIndex=Math.max(0,getSortedFigures().findIndex(x=>x.id===active));
       saveHostState(); renderHost(); broadcastPublicView();
     });
 
@@ -688,7 +712,8 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     sel.innerHTML = '<option value="">— Figur wählen —</option>' +
       playerFigs.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>').join("");
     if (cur && playerFigs.some(f => f.id === cur)) sel.value = cur;
-    else if (playerFigs.length && !cur) sel.value = playerFigs[0].id;
+    else sel.value="";
+    updateInitiative();
 
     $("#p-ini-body").innerHTML = v.publicFigures.map(f => {
       const isTurn = f.id === v.activeFigureId;
@@ -793,6 +818,8 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   });
 
   function sendPlayerRoll(kind, sides) {
+    if(role!=="player"||!playerState.connected)return toast("Zuerst mit dem Host verbinden");
+    if(kind==="init"&&!$("#p-figure").value)return toast("Zuerst eine Figur wählen");
     sendRaw({
       type: "ROLL_REQ", requestId:uid(),
       clientId: playerState.clientId,
@@ -820,7 +847,13 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     playerHello();
     toast("Verbindungsanfrage an Host gesendet");
   };
-  $("#p-figure").onchange = playerHello;
+  function updateInitiative(){
+    const fig=$("#p-figure").selectedOptions[0];
+    const button=$("#p-roll-ini");
+    button.disabled=!fig?.value;
+    button.title=fig?.value?"Initiative für "+fig.textContent+" anfragen":"Zuerst eine Figur wählen"
+  }
+  $("#p-figure").onchange = ()=>{updateInitiative();playerHello()};
 
   // ---- Role switching ----
   function setRole(r) {
@@ -834,6 +867,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       $("#new-fig-bonus").value="0";$("#h-die-mod").value="0";
       if(releaseHost){releaseHost();releaseHost=null}
     }
+    $('button[data-file="io-imp"]').disabled=r!=="host";
     for(const id of ["io-reset","io-imp"])$("#"+id).disabled=r!=="host";
     $("#mode-host").classList.toggle("active", r === "host");
     $("#mode-player").classList.toggle("active", r === "player");
@@ -955,17 +989,32 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
   $("#io-exp").onclick = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(role==="host"?buildPublicView():playerState.view,null,2)], { type: "application/json" }));
-    a.download = "spieltisch-begegnung.json"; a.click();
+    const view=role==="host"?buildPublicView():playerState.view;
+    if(!view)return toast("Noch keine öffentliche Tischansicht empfangen");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({...view,format:"spieltisch-public-1"},null,2)], { type: "application/json" }));
+    a.download = "spieltisch-oeffentlich.json"; a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   };
   $("#io-imp").onchange = e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0];e.target.value=""; if (!f) return;
     const r = new FileReader();
     r.onload = () => {
       try {
         const obj = JSON.parse(r.result);
-        if(role!=="host"||!confirm("Begegnung ersetzen? Öffentliche Exporte enthalten keine SL-Daten."))return;
-        if(Array.isArray(obj.publicFigures)){obj.figures=obj.publicFigures.map(f=>({...f,hp:1,maxHp:1,hidden:false,secretIniBonus:0}));obj.log=obj.publicLog;obj.turnIndex=Math.max(0,obj.turnIndex)}
+        if(role!=="host")return;
+        if(Array.isArray(obj.publicFigures)){
+          if(!validFigures(obj.publicFigures)||!obj.publicFigures.every(f=>typeof f.status==="string"))throw Error();
+          const matching=obj.publicFigures.flatMap(f=>{
+            const local=hostState.figures.find(x=>x.id===f.id&&!x.hidden&&x.name===f.name&&x.type===f.type);
+            return local?[[local,f]]:[]
+          });
+          if(!matching.length)return toast("Keine passenden öffentlichen Figuren im Spielstand.");
+          if(!confirm("Position, Initiative und Status für "+matching.length+" von "+obj.publicFigures.length+" öffentlichen Figuren übernehmen? Private Werte bleiben erhalten."))return;
+          const active=getSortedFigures()[hostState.turnIndex]?.id;
+          for(const [local,{ini,gx,gy,status}] of matching)Object.assign(local,{ini,gx,gy,status});
+          hostState.turnIndex=Math.max(0,getSortedFigures().findIndex(x=>x.id===active));
+          saveHostState();renderHost();broadcastPublicView();$("#dlg-io").close();toast("Öffentliche Tischdaten übernommen");return
+        }
+        if(!confirm("Private Begegnung durch die ältere vollständige Host-Datei ersetzen?"))return;
         if(!validFigures(obj.figures)||!obj.figures.every(f=>Number.isFinite(f.hp)&&Number.isFinite(f.maxHp)&&Number.isFinite(f.secretIniBonus||0))||
           !Array.isArray(obj.log)||!obj.log.every(l=>typeof l?.text==="string")||typeof obj.room!=="string"||!Number.isInteger(obj.round)||obj.round<1||!Number.isInteger(obj.turnIndex)||obj.turnIndex<0)throw Error();
         hostState=obj;bindTransport(obj.room);saveHostState();renderHost();broadcastPublicView();$("#dlg-io").close();toast("Begegnung geladen");
@@ -999,8 +1048,8 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         const registered=typeof window.toolManager?.registerTool==='function'
           ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
           : document.modelContext?.registerTool?.({name,...props,execute});
-        Promise.resolve(registered).catch(()=>console.warn('Werkzeug nicht verfügbar',name))
-      } catch {console.warn('Werkzeug nicht verfügbar',name)}
+        Promise.resolve(registered).catch(()=>toast("Browser-Werkzeug nicht verfügbar · "+name))
+      } catch {toast("Browser-Werkzeug nicht verfügbar · "+name)}
     };
     register('get_initiative_order','Anzahl öffentlicher Figuren und aktuelle Runde',async(input={})=>{const v=role==="host"?buildPublicView():playerState.view;return {figures:v?.publicFigures.length||0,round:Number(v?.round)||0}});
     register('request_dice_roll','W20 als Spieler anfragen',async()=>{if(!confirm('WebMCP · W20 als Spieler anfragen?'))return {requested:false};if(role!=='player'||!playerState.view)return {requested:false};sendPlayerRoll('custom',20);return {requested:true}}, {},false);
@@ -1018,6 +1067,18 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         else if(!el.hasAttribute('tabindex')){el.tabIndex=0;el.dataset.keyClick='';}
       }
     };
+    for(const b of document.querySelectorAll("button[data-file]")){
+      const field=document.getElementById(b.dataset.file);
+      b.onclick=()=>{field.value="";field.click()};
+      field.addEventListener("cancel",()=>b.focus())
+    }
+    const hint=e=>{
+      const b=e.target.closest?.("button[aria-label]:not([title])");
+      if(b&&b.innerText.trim().length<4)b.title=b.getAttribute("aria-label")
+    };
+    document.addEventListener("focusin",hint);
+    document.addEventListener("pointerover",hint);
+    document.addEventListener("close",e=>e.target.querySelector?.(".dialog-notice")?.remove(),true);
     prepare(document);
     new MutationObserver(rs=>{if(rs.some(r=>[...r.addedNodes].some(n=>n.nodeType===1)))prepare(document)}).observe(document.body,{subtree:true,childList:true});
     document.addEventListener('keydown',e=>{
