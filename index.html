@@ -578,7 +578,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         $("#top-latency").textContent = "Latenz: " + msg.rttMs + " ms";
       } else if (msg.type === "STATE_VIEW") {
         const v=msg.payload;
-        if(!v||!Array.isArray(v.publicLog)||!v.publicLog.every(l=>typeof l?.text==="string")||!validFigures(v.publicFigures)||!Number.isInteger(v.round))return;
+        if(!v||!Array.isArray(v.publicLog)||!v.publicLog.every(l=>typeof l?.text==="string")||!validFigures(v.publicFigures)||!Number.isInteger(v.round)||v.round<1)return;
         playerState.connected = true;
         playerState.view={
           room:v.room,round:v.round,turnIndex:v.turnIndex,activeFigureId:v.activeFigureId,
@@ -967,7 +967,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         if(role!=="host"||!confirm("Begegnung ersetzen? Öffentliche Exporte enthalten keine SL-Daten."))return;
         if(Array.isArray(obj.publicFigures)){obj.figures=obj.publicFigures.map(f=>({...f,hp:1,maxHp:1,hidden:false,secretIniBonus:0}));obj.log=obj.publicLog;obj.turnIndex=Math.max(0,obj.turnIndex)}
         if(!validFigures(obj.figures)||!obj.figures.every(f=>Number.isFinite(f.hp)&&Number.isFinite(f.maxHp)&&Number.isFinite(f.secretIniBonus||0))||
-          !Array.isArray(obj.log)||!obj.log.every(l=>typeof l?.text==="string")||typeof obj.room!=="string"||!Number.isInteger(obj.round)||!Number.isInteger(obj.turnIndex)||obj.turnIndex<0)throw Error();
+          !Array.isArray(obj.log)||!obj.log.every(l=>typeof l?.text==="string")||typeof obj.room!=="string"||!Number.isInteger(obj.round)||obj.round<1||!Number.isInteger(obj.turnIndex)||obj.turnIndex<0)throw Error();
         hostState=obj;bindTransport(obj.room);saveHostState();renderHost();broadcastPublicView();$("#dlg-io").close();toast("Begegnung geladen");
       } catch (err) { toast("Ungültige Datei"); }
     };
@@ -989,7 +989,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   (() => {
     const register=(name,description,execute,schema={},readOnlyHint=true)=>{
       const inputSchema={type:'object',properties:schema,additionalProperties:false,required:Object.keys(schema)};
-      const props={description,inputSchema,annotations:{readOnlyHint}};
+      const fields={"get_initiative_order": ["figures", "round"], "request_dice_roll": ["requested"]}[name];
+      const properties=Object.fromEntries(fields.map(key=>[key,
+        ["requested","valid"].includes(key)?{type:"boolean"}:{type:"integer",minimum:0}
+      ]));
+      const outputSchema={type:"object",properties,required:fields,additionalProperties:false};
+      const props={description,inputSchema,outputSchema,annotations:{readOnlyHint}};
       try {
         const registered=typeof window.toolManager?.registerTool==='function'
           ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
