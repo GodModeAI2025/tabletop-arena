@@ -87,6 +87,85 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 .toast.show{opacity:1;transform:translateY(0)}
 @media (max-width:980px){.grid-host,.grid-player{grid-template-columns:1fr}}
 @media print{.topbar,.btn,.dice-row{display:none!important}}
+
+    [hidden]{display:none!important}
+    :root{--signal:#633bd3;--key:#5536c5;--onkey:white;--ring:#502bb1}
+    :focus-visible{outline:3px solid var(--ring)!important;outline-offset:3px}
+    :is(button,input,textarea,select){max-width:100%;min-width:0}
+    button{touch-action:manipulation;justify-content:center;overflow-wrap:anywhere;transition:background-color .14s,transform .15s}
+    button:active:not(:disabled){transform:scale(.97);filter:brightness(.91);transition:none}
+    button:disabled{cursor:default}
+    dialog{max-width:calc(100vw - 20px)!important;max-height:88dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--surface)}
+    :is(.card,.stack,.brand,header>*,nav,.row>*,.api-grid>*,.doc-grid>*,.builder-grid>*,.slide-grid>*,.poll-grid>*,main,section,aside){min-width:0;overflow-wrap:anywhere}
+    .card,nav,.brand,canvas,audio,video{max-width:100%}
+    nav.tabs,nav.view-tabs{flex-wrap:wrap;max-width:100%}
+    nav button[aria-selected=true]{font-weight:700}
+    .stage-title{color:var(--key)!important}
+    .brand h1{letter-spacing:-.02em}
+    .field-item,.field-row,.cal-nav,.top-actions,.toolbar{flex-wrap:wrap}
+    @media screen and (max-width:980px){
+      header.topbar,body>header{position:relative!important;top:auto;padding:10px 12px}
+      main.wrap,body>main{padding:12px}
+      .card{padding:14px}
+      .doc-grid,.slide-grid,.api-grid,.builder-grid,.poll-grid{grid-template-columns:minmax(0,1fr)}
+      .row>*{min-width:min(100%,165px)!important}
+      .brand{flex-wrap:wrap}
+      nav.tabs,nav.view-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));width:100%}
+      nav.tabs button,nav.view-tabs button{white-space:normal;padding:6px;line-height:1.25}
+      #workbookTitle{width:min(100%,15rem)!important}
+      .card:has(table),.card:has(canvas),.card:has(.month-grid){overflow-x:auto}
+      .scale-row{grid-template-columns:repeat(5,minmax(0,1fr))}
+      .slide-form{grid-template-columns:minmax(0,1fr)}
+    }
+    @media (pointer:coarse),(max-width:600px){
+      button,select,input:not([type=checkbox],[type=radio],[type=hidden]){min-height:44px}
+      button{min-width:min(44px,100%)}
+      input,select,textarea{font-size:1rem}
+    }
+    @media screen and (prefers-color-scheme:dark){
+      :root{color-scheme:dark;--bg:#14131c;--surface:#201f2c;--ink:#f6f5ff;--sub:#c6c3d6;--edge:#535164;--brand:#cabaff;--accent:#cdbfff;--deep:#e7dfff;--pale:#383059;--key:#d0c0ff;--ring:#e8c9ff;--teal:#7ce6ce;--teal-bg:#133e38;--teal-pale:#133e38;--error:#ffa7be;--error-pale:#53213a;--error-bg:#53213a;--amber:#ffd993;--amber-bg:#493413;--warn:#ffd993;--warn-pale:#493413;--blue:#abd2ff;--blue-bg:#1a3459;--sky:#abd2ff;--sky-bg:#1a3459;--shadow:0 2px 6px #0002}
+      body>header,header.topbar,dialog,.card,.panel,nav.tabs button[aria-selected=true],nav.view-tabs button[aria-selected=true],.sidebar,th,td,.stage-col,.kanban-col,.cal-cell,.month-cell,.page,.editor,.day-cell,.lane,.col,.column,.doc-item,.table-wrap{background-color:var(--surface)}
+      :is(.btn-primary,.primary,.brand-icon,.logo,.btn.primary,button.primary,button.active,.btn-p,.active .badge){background:#6741cc!important;color:white!important}
+      input,textarea,select,[contenteditable=true]{background-color:var(--bg);color:var(--ink)}
+      ::placeholder{color:var(--sub)}
+      .btn-pale:hover,button:not(.btn-primary):not(.primary):hover{background:var(--pale);color:var(--deep)}
+      .toast,#toast{background:#39314f;color:white}
+      .slide-canvas,.din-page{color:#211f28}
+    }
+    .field-controls{flex-wrap:wrap;max-width:100%}
+    .field-item>*{min-width:0;max-width:100%}
+    @media screen and (prefers-color-scheme:dark){
+      .month-cell.other,.cal-cell.other,.k-col,table.sheet-grid th,table.sheet-grid th:first-child,table.sheet-grid td:first-child,.field-item.active .field-type-badge{background:var(--bg)!important}
+      .cal-cell.today,table.sheet-grid td.selected,.month-cell:hover,.week-slot:hover,tr:hover td{background:var(--pale)!important}
+      .month-cell.today .day-num,.btn.primary,.btn.active,#btnTimerSave{background:#5135ad!important;color:#fff}
+      #btnTimerSave{background:#14604f!important}
+      button.active small,button[aria-pressed=true] small{color:inherit!important}
+    }
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}button:active{transform:none!important}}
+    @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){body>header,header.topbar,dialog{background:var(--surface)!important;backdrop-filter:none!important}dialog::backdrop{background:#15121f}}
+    @media (prefers-contrast:more){:root{--edge:currentColor;--sub:var(--ink)}button,input,textarea,select{border:1px solid currentColor!important}}
+    @media print{dialog{overflow:visible;max-height:none;max-width:none}}
+
+@media screen{
+ table{overflow-wrap:normal;word-break:normal}
+ table:not(.sheet-grid){min-width:max-content}
+ .card:has(table){overflow-x:auto}
+}
+@media screen and (max-width:1070px){
+ header.topbar{position:static;flex-wrap:wrap}
+ header.topbar .nav{flex:1 0 100%;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ header.topbar .nav button{line-height:1.2;padding:6px;min-width:0;overflow-wrap:normal;hyphens:auto}
+}
+
+@media screen and (max-width:650px){
+ .figure-create{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .figure-create>*{min-width:0}
+ .figure-create #new-fig-name{grid-column:1/-1}
+ .card h2,.card h2>span{display:flex;flex-wrap:wrap;gap:6px}
+}
+@media screen and (prefers-color-scheme:dark){
+ .hero-roll{background:linear-gradient(130deg,#5135ad,#49259c)}
+}
 </style>
 </head>
 <body>
@@ -133,7 +212,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
               <tbody id="h-ini-body"></tbody>
             </table>
           </div>
-          <div style="display:grid;grid-template-columns:1.3fr .8fr .7fr .7fr auto;gap:8px;margin-top:12px">
+          <div class="figure-create" style="display:grid;grid-template-columns:1.3fr .8fr .7fr .7fr auto;gap:8px;margin-top:12px">
             <input type="text" id="new-fig-name" placeholder="Neue Figur (z. B. Kobra, Wache)">
             <select id="new-fig-type"><option value="player">Spieler</option><option value="npc">NSC</option><option value="enemy">Gegner</option></select>
             <input type="number" id="new-fig-hp" value="20" placeholder="LP">
@@ -330,6 +409,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     try { const raw = localStorage.getItem(LS_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
   function saveHostState() {
+    if(role!=="host")return;
     try { localStorage.setItem(LS_KEY, JSON.stringify(hostState)); } catch (e) {}
     if (idb) try { idb.transaction("kv","readwrite").objectStore("kv").put(hostState, "host"); } catch (e) {}
   }
@@ -353,7 +433,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     };
   }
 
-  let role = "host";
+  let role = "player";
   let hostState = makeDemoHostState();
   let connectedClients = new Map(); // clientId -> { name, figureId, rttMs, lastSeen, transport }
   let playerState = { clientId: uid(), connected: false, rttMs: null, view: null };
@@ -381,12 +461,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     return {
       room: hostState.room,
       round: hostState.round,
-      turnIndex: hostState.turnIndex,
-      activeFigureId: (getSortedFigures()[hostState.turnIndex] || {}).id || null,
+      turnIndex:sorted.findIndex(f=>f.id===getSortedFigures()[hostState.turnIndex]?.id),
+      activeFigureId:sorted.find(f=>f.id===getSortedFigures()[hostState.turnIndex]?.id)?.id||null,
       publicFigures: sorted.map(f => ({
         id: f.id, name: f.name, type: f.type, status: f.status, ini: f.ini, gx: f.gx, gy: f.gy, color: f.color
       })),
-      publicLog: hostState.log.filter(l => !l.secret).slice(0, 40)
+      publicLog: hostState.log.filter(l=>!l.secret&&!l.text.includes("SL-Detail")&&!hostState.figures.some(f=>f.hidden&&l.text.includes(f.name))).slice(0,40).map(({id,ts,text})=>({id,ts,text}))
     };
   }
   function broadcastPublicView() {
@@ -395,11 +475,14 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   }
 
   function handlePacket(raw, transport) {
+    if(typeof raw==="string"&&raw.length>500000)return;
     let msg;
     try { msg = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { return; }
 
     if (role === "host") {
+      if(!msg||typeof msg.clientId!=="string"||msg.clientId.length>128)return;
       if (msg.type === "HELLO") {
+        if(typeof msg.playerName!=="string"||msg.playerName.length>80)return;
         connectedClients.set(msg.clientId, {
           name: msg.playerName || "Spieler",
           figureId: msg.figureId || "",
@@ -418,13 +501,18 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
           renderHostPeers();
         }
       } else if (msg.type === "ROLL_REQ") {
-        const fig = hostState.figures.find(f => f.id === msg.figureId);
-        const actor = fig ? fig.name : (msg.playerName || "Spieler");
+        if(!connectedClients.has(msg.clientId)||typeof msg.requestId!=="string"||!msg.requestId||msg.requestId.length>128||!["init","custom"].includes(msg.kind)||![msg.sides,msg.count,msg.bonus].every(Number.isSafeInteger)||msg.sides<2||msg.sides>1000||msg.count<1||msg.count>20||Math.abs(msg.bonus)>1000)return;
+        const fig = hostState.figures.find(f => f.id === msg.figureId&&f.type==="player"&&!f.hidden);
+        if((msg.kind==="init"||msg.figureId)&&!fig)return;
+        const seen=hostState.processed??=[];
+        if(seen.includes(msg.requestId))return;seen.push(msg.requestId);
+        if(seen.length>2048)seen.shift();
+        const actor = fig ? fig.name : connectedClients.get(msg.clientId).name;
         if (msg.kind === "init") {
           const bonus = fig ? (Number(fig.secretIniBonus) || 0) : 0;
           const res = secureRoll(1, 20, bonus);
           if (fig) fig.ini = res.total;
-          const text = actor + " würfelt Initiative: " + res.total + " (W20: " + res.rolls[0] + (bonus ? " + SL-Mod" : "") + ")";
+          const text = actor+" · Initiative "+res.total;
           hostState.log.unshift({ id: uid(), ts: Date.now(), text: text + " [SL-Detail: Bonus " + bonus + "]", publicText: text, secret: false });
           saveHostState();
           sendRaw({ type: "ROLL_RESULT", targetClientId: msg.clientId, total: res.total, text: text, kind: "init" });
@@ -446,12 +534,15 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       }
     } else {
       // Player mode
+      if(!msg)return;
       if (msg.type === "PING") {
         sendRaw({ type: "PONG", clientId: playerState.clientId, sentAt: msg.sentAt });
       } else if (msg.type === "RTT_INFO" && msg.targetClientId === playerState.clientId) {
         playerState.rttMs = msg.rttMs;
         $("#top-latency").textContent = "Latenz: " + msg.rttMs + " ms";
       } else if (msg.type === "STATE_VIEW") {
+        const v=msg.payload;
+        if(!v||!Array.isArray(v.publicLog)||!Array.isArray(v.publicFigures)||!v.publicFigures.every(f=>f&&typeof f.name==="string"&&Number.isInteger(f.gx)&&f.gx>=0&&f.gx<COLS&&Number.isInteger(f.gy)&&f.gy>=0&&f.gy<ROWS))return;
         playerState.connected = true;
         playerState.view = msg.payload;
         $("#p-conn-status").textContent = "Verbunden mit Host (" + transport + ")";
@@ -482,6 +573,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
   // ---- Host UI ----
   function renderHost() {
+    if(role!=="host")return;
     $("#h-round").textContent = String(hostState.round);
     const sorted = getSortedFigures();
     if (hostState.turnIndex >= sorted.length) hostState.turnIndex = 0;
@@ -612,15 +704,24 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   }
 
   // Host canvas token dragging
-  let dragFig = null;
+  let dragFig = null,dragStart;
   const hCanvas = $("#grid-canvas");
-  hCanvas.addEventListener("mousedown", e => {
+  hCanvas.tabIndex=0;hCanvas.style.touchAction="none";
+  hCanvas.setAttribute("aria-label","Aktive Figur mit Pfeiltasten bewegen");
+  hCanvas.onkeydown=e=>{
+    const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key],f=getSortedFigures()[hostState.turnIndex];
+    if(!d||!f||role!=="host")return;
+    e.preventDefault();f.gx=Math.max(0,Math.min(COLS-1,f.gx+d[0]));f.gy=Math.max(0,Math.min(ROWS-1,f.gy+d[1]));saveHostState();renderHost();broadcastPublicView()
+  };
+  hCanvas.addEventListener("pointerdown", e => {
+    if(role!=="host")return;hCanvas.setPointerCapture(e.pointerId);
     const rect = hCanvas.getBoundingClientRect();
     const gx = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
     const gy = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
     dragFig = hostState.figures.find(f => f.gx === gx && f.gy === gy) || null;
+    if(dragFig)dragStart={gx,gy};
   });
-  hCanvas.addEventListener("mousemove", e => {
+  hCanvas.addEventListener("pointermove", e => {
     if (!dragFig) return;
     const rect = hCanvas.getBoundingClientRect();
     const gx = Math.max(0, Math.min(COLS - 1, Math.floor(((e.clientX - rect.left) / rect.width) * COLS)));
@@ -630,7 +731,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       drawGrid(hCanvas, hostState.figures, true);
     }
   });
-  window.addEventListener("mouseup", () => {
+  hCanvas.onpointercancel=()=>{if(dragFig)Object.assign(dragFig,dragStart);dragFig=null;renderHost()};window.addEventListener("pointerup", () => {
     if (dragFig) { dragFig = null; saveHostState(); broadcastPublicView(); }
   });
 
@@ -640,7 +741,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
   document.querySelectorAll("[data-h-die]").forEach(b => b.onclick = () => {
     const sides = Number(b.dataset.hDie);
-    const cnt = Math.max(1, Number($("#h-die-cnt").value) || 1);
+    const cnt = Math.min(20,Math.max(1, Math.floor(Number($("#h-die-cnt").value)) || 1));
     const mod = Number($("#h-die-mod").value) || 0;
     const secret = $("#h-die-secret").checked;
     const res = secureRoll(cnt, sides, mod);
@@ -653,7 +754,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
   function sendPlayerRoll(kind, sides) {
     sendRaw({
-      type: "ROLL_REQ",
+      type: "ROLL_REQ", requestId:uid(),
       clientId: playerState.clientId,
       playerName: $("#p-name").value.trim() || "Spieler",
       figureId: $("#p-figure").value,
@@ -684,6 +785,16 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   // ---- Role switching ----
   function setRole(r) {
     role = r;
+    $("#rtc-offer").disabled=r!=="host";
+    $("#rtc-answer").disabled=r==="host";
+    if(r==="player"){
+      dragFig=null;
+      for(const id of ["h-ini-body","h-peers","h-log"])$("#"+id).replaceChildren();
+      hCanvas.width=hCanvas.width;
+      $("#new-fig-bonus").value="0";$("#h-die-mod").value="0";
+      if(releaseHost){releaseHost();releaseHost=null}
+    }
+    for(const id of ["io-reset","io-imp"])$("#"+id).disabled=r!=="host";
     $("#mode-host").classList.toggle("active", r === "host");
     $("#mode-player").classList.toggle("active", r === "player");
     $("#view-host").style.display = r === "host" ? "" : "none";
@@ -697,7 +808,26 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       playerHello();
     }
   }
-  $("#mode-host").onclick = () => setRole("host");
+  let releaseHost=null;
+  async function claimHost(){
+    if(role==="host")return;
+    const enter=async()=>{
+      const loaded=await loadHostState();
+      if(loaded&&Array.isArray(loaded.figures))hostState=loaded;
+      bindTransport(hostState.room||"ARENA-2026");setRole("host")
+    };
+    if(!navigator.locks)return enter();
+    await new Promise(resolve=>{
+      navigator.locks.request("tabletop-arena-host",{ifAvailable:true},async lock=>{
+        if(!lock){setRole("player");toast("Spielleitung ist im anderen Tab aktiv");resolve();return}
+        try{
+          await enter();
+          await new Promise(done=>{releaseHost=done;resolve()})
+        }finally{resolve()}
+      }).catch(()=>{setRole("player");toast("Spielleitung nicht verfügbar");resolve()})
+    })
+  }
+  $("#mode-host").onclick = claimHost;
   $("#mode-player").onclick = () => setRole("player");
 
   // ---- Host Controls ----
@@ -757,6 +887,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       if (role === "host") broadcastPublicView(); else playerHello();
     };
     dc.onmessage = e => handlePacket(e.data, "WebRTC");
+    dc.onclose=()=>{if(dc!==ch)return;playerState.connected=false;$("#p-conn-status").textContent="WebRTC getrennt";$("#top-latency").textContent="Verbindung beendet"};
   }
   function waitIce(p) {
     return new Promise(res => {
@@ -784,7 +915,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
   $("#io-exp").onclick = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(hostState, null, 2)], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(role==="host"?buildPublicView():playerState.view,null,2)], { type: "application/json" }));
     a.download = "spieltisch-begegnung.json"; a.click();
   };
   $("#io-imp").onchange = e => {
@@ -793,110 +924,62 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     r.onload = () => {
       try {
         const obj = JSON.parse(r.result);
-        if (Array.isArray(obj.figures)) { hostState = obj; saveHostState(); renderHost(); broadcastPublicView(); $("#dlg-io").close(); toast("Begegnung geladen"); }
+        if(role!=="host"||!confirm("Begegnung ersetzen? Öffentliche Exporte enthalten keine SL-Daten."))return;
+        if(Array.isArray(obj.publicFigures)){obj.figures=obj.publicFigures.map(f=>({...f,hp:1,maxHp:1,hidden:false,secretIniBonus:0}));obj.log=obj.publicLog;obj.turnIndex=Math.max(0,obj.turnIndex)}
+        if (Array.isArray(obj.figures)&&Array.isArray(obj.log)&&obj.figures.every(f=>f&&typeof f.id==="string"&&typeof f.name==="string")) { hostState = obj; saveHostState(); renderHost(); broadcastPublicView(); $("#dlg-io").close(); toast("Begegnung geladen"); }
       } catch (err) { toast("Ungültige Datei"); }
     };
     r.readAsText(f);
   };
-  $("#io-reset").onclick = () => { hostState = makeDemoHostState(); saveHostState(); renderHost(); broadcastPublicView(); $("#dlg-io").close(); toast("Standard-Begegnung geladen"); };
+  $("#io-reset").onclick = () => { if(role!=="host"||!confirm("Gespeicherte Begegnung ersetzen?"))return; hostState = makeDemoHostState(); saveHostState(); renderHost(); broadcastPublicView(); $("#dlg-io").close(); toast("Standard-Begegnung geladen"); };
 
   (async function init() {
-    const loaded = await loadHostState();
-    if (loaded && Array.isArray(loaded.figures)) hostState = loaded;
-    bindTransport(hostState.room || "ARENA-2026");
-    renderHost();
+    bindTransport("ARENA-2026");
+    if(location.hash==="#player")setRole("player");else await claimHost();
     window.addEventListener("resize", () => {
       if (role === "host") drawGrid($("#grid-canvas"), hostState.figures, true);
       else if (playerState.view) drawGrid($("#p-grid-canvas"), playerState.view.publicFigures, false);
     });
   })();
 
-  /* ===== Progressive WebMCP Adapter (W3C toolManager + Chrome modelContext) ===== */
-  (function registerWebMcpTools() {
-    const tools = [
-      {
-        name: "get_initiative_order",
-        title: "Öffentliche Initiativ-Reihenfolge abrufen",
-        description: "Liefert ausschließlich spielersichere, öffentliche Figuren und Initiativwerte ohne geheime SL-Notizen oder versteckte Figuren.",
-        inputSchema: { type: "object", properties: {} },
-        annotations: { readOnlyHint: true, consequentialHint: false },
-        execute: async () => {
-          const pub = typeof buildPublicView === "function" ? buildPublicView() : null;
-          const figs = pub && Array.isArray(pub.publicFigures)
-            ? pub.publicFigures
-            : ((typeof playerState !== "undefined" && playerState.view && playerState.view.publicFigures) || []);
-          return {
-            round: pub ? pub.round : (typeof hostState !== "undefined" ? hostState.round : 1),
-            turnIndex: pub ? pub.turnIndex : 0,
-            figures: figs.map(f => ({ id: f.id, name: f.name, type: f.type, ini: f.ini, status: f.status, gx: f.gx, gy: f.gy }))
-          };
-        }
-      },
-      {
-        name: "request_dice_roll",
-        title: "Spieler-Würfelanfrage senden",
-        description: "Sendet eine spielersichere Würfelanfrage an den autoritativen Host-Tab (z. B. W20 oder W6) ohne Zugriff auf SL-Geheimwerte.",
-        inputSchema: { type: "object", properties: { sides: { type: "number" }, count: { type: "number" }, bonus: { type: "number" }, figureId: { type: "string" } } },
-        annotations: { readOnlyHint: false, consequentialHint: true },
-        execute: async (args = {}) => {
-          const sides = Math.min(100, Math.max(2, Number(args.sides) || 20));
-          const count = Math.min(20, Math.max(1, Number(args.count) || 1));
-          const bonus = Number(args.bonus) || 0;
-          const pkt = { type: "ROLL_REQ", clientId: "webmcp-player", playerName: "WebMCP-Spieler", figureId: String(args.figureId || ""), kind: "custom", sides, count, bonus };
-          if (typeof role !== "undefined" && role === "host" && typeof handlePacket === "function") {
-            handlePacket(pkt);
-            const last = (hostState.log || [])[0] || null;
-            return { ok: true, mode: "host", result: last ? { total: last.total, rolls: last.rolls, summary: last.summary || last.text } : null };
-          }
-          if (typeof sendRaw === "function") { sendRaw(pkt); return { ok: true, mode: "player-request-sent", sides, count, bonus }; }
-          return { ok: false, reason: "Kein aktiver Spieltisch-Transport" };
-        }
-      }
-    ];
-    try {
-      Object.defineProperty(window, "__WEBMCP_TOOLS__", {
-        value: Object.freeze(tools.map(t => Object.freeze({
-          app: "tabletop-arena",
-          name: t.name,
-          title: t.title,
-          description: t.description,
-          inputSchema: t.inputSchema,
-          annotations: t.annotations
-        }))),
-        writable: false,
-        configurable: true
-      });
-    } catch (_) {}
-    for (const t of tools) {
+
+  // Nur Zähler. Keine fremden Eingaben in gespeicherten Inhalten suchen.
+  (() => {
+    const register=(name,description,execute,schema={},readOnlyHint=true)=>{
+      const inputSchema={type:'object',properties:schema,additionalProperties:false,required:Object.keys(schema)};
+      const props={description,inputSchema,annotations:{readOnlyHint}};
       try {
-        if (typeof window !== "undefined" && window.toolManager && typeof window.toolManager.registerTool === "function") {
-          window.toolManager.registerTool({
-            name: t.name,
-            naturalLanguageProperties: {
-              title: t.title,
-              description: t.description,
-              inputSchema: t.inputSchema,
-              annotations: t.annotations
-            },
-            execute: t.execute
-          });
-        }
-      } catch (_) {}
-      try {
-        if (typeof document !== "undefined" && document.modelContext && typeof document.modelContext.registerTool === "function") {
-          document.modelContext.registerTool({
-            name: t.name,
-            description: t.description,
-            inputSchema: t.inputSchema,
-            annotations: t.annotations,
-            execute: t.execute
-          });
-        }
-      } catch (_) {}
-    }
+        const registered=typeof window.toolManager?.registerTool==='function'
+          ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
+          : document.modelContext?.registerTool?.({name,...props,execute});
+        Promise.resolve(registered).catch(()=>console.warn('Werkzeug nicht verfügbar',name))
+      } catch {console.warn('Werkzeug nicht verfügbar',name)}
+    };
+    register('get_initiative_order','Anzahl öffentlicher Figuren und aktuelle Runde',async(input={})=>{const v=role==="host"?buildPublicView():playerState.view;return {figures:v?.publicFigures.length||0,round:Number(v?.round)||0}});
+    register('request_dice_roll','W20 als Spieler anfragen',async()=>{if(!confirm('WebMCP · W20 als Spieler anfragen?'))return {requested:false};if(role!=='player'||!playerState.view)return {requested:false};sendPlayerRoll('custom',20);return {requested:true}}, {},false);
   })();
 
+
 })();
+</script>
+<script>
+  // Native Schaltflächen sowie per Tastatur erreichbare dynamische Zeilen
+  (() => {
+    const prepare = root => {
+      for (const el of root.querySelectorAll('button[title],.col-item,.doc-item,.deal-card,.task-card,.ev-chip,.post-chip,.note-item,.field-item,[draggable=true],.lib-item')) {
+        if(el.matches('button')){if(!el.getAttribute('aria-label') && el.textContent.trim().length<3) el.setAttribute('aria-label',el.title)}
+        else if(!el.hasAttribute('tabindex')){el.tabIndex=0;el.dataset.keyClick='';}
+      }
+    };
+    prepare(document);
+    new MutationObserver(rs=>{if(rs.some(r=>[...r.addedNodes].some(n=>n.nodeType===1)))prepare(document)}).observe(document.body,{subtree:true,childList:true});
+    document.addEventListener('keydown',e=>{
+      if(e.target.matches('[data-key-click]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}
+    });
+    let last;
+    document.addEventListener('click',e=>{if(!e.target.closest('dialog')) last=e.target.closest('button,[tabindex]')},true);
+    document.addEventListener('close',e=>{if(!document.querySelector('dialog[open]')&&last?.isConnected)last.focus()},true);
+  })();
 </script>
 </body>
 </html>

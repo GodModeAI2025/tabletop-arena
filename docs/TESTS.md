@@ -13,3 +13,9 @@
 | F-04 | Taktik-Raster (Host) | Token auf anderes Feld ziehen synchronisiert Position live in den Spieler-Tab. |
 | F-05 | STUN/TURN & WebRTC-Dialog | ICE-Server-JSON konfigurierbar; Offer/Answer-SDP lassen sich erzeugen und übernehmen. |
 | F-06 | Persistenz | Nach Neuladen des Host-Tabs bleiben Figuren, Runde und Protokoll erhalten. |
+
+## Spieleransicht und Würfe trennen
+
+Die Spielleitung würfelt für Teilnehmer. Die letzten 2048 Anfragen werden dedupliziert. Exportiert wird die öffentliche Ansicht ohne SL-Werte. Die lokale Host-Sitzung bleibt vertraulich zu behandeln. Kein Schutz vor veränderten Hosts.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
