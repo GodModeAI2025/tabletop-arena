@@ -8,6 +8,8 @@ Die Leitung öffnet den Tisch und koordiniert die Figurenwahl mit den Spielern. 
 
 Geheime und öffentliche Würfe werden erst nach Bestätigung geleert. Verdeckte Figuren bleiben für die Spielleitung lesbar.
 
+Die Rollenwahl benennt die Spielleitung und den Zugang zum Mitspielen.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.
