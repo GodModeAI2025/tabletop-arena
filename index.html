@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{padding:8px 9px;border-bottom:1px solid var(--edge);text-align:left;vertical-align:middle}
 th{font-size:12px;color:var(--sub);font-weight:700;background:var(--bg)}
 tr.active-turn{background:var(--pale)}
-tr.hidden-row{opacity:.68;background:#fff8fa}
+tr.hidden-row{background:var(--pale)}
 .ini-val{font-family:var(--mono);font-size:16px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
 .dice-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .die-btn{border:1px solid var(--edge);background:var(--bg);padding:8px 12px;border-radius:9px;font-weight:700;font-size:13px;font-family:var(--mono)}
@@ -207,7 +207,7 @@ tr.active-turn td{background:var(--pale)!important}
           <h2>
             <span>Initiative-Tabelle · Runde <span id="h-round">1</span></span>
             <span style="display:flex;gap:6px;flex-wrap:wrap">
-              <button class="btn sm" id="h-roll-all-npc">NSC-Ini würfeln</button>
+              <button class="btn sm" id="h-roll-all-npc">Initiative für Gegner und Nebenfiguren würfeln</button>
               <button class="btn sm primary" id="h-next-turn">Nächster Zug →</button>
               <button class="btn sm" id="h-new-round">Neue Runde</button>
             </span>
@@ -253,7 +253,7 @@ tr.active-turn td{background:var(--pale)!important}
         </div>
 
         <div class="card">
-          <h2><span>Host-Protokoll (inkl. Geheimwürfe)</span><button class="btn sm" id="h-clear-log">Leeren</button></h2>
+          <h2><span>Host-Protokoll (inkl. Geheimwürfe)</span><button class="btn sm" id="h-clear-log">Wurfprotokoll leeren</button></h2>
           <div class="log-list" id="h-log"></div>
         </div>
       </div>
@@ -682,6 +682,7 @@ tr.active-turn td{background:var(--pale)!important}
       saveHostState(); renderHost(); broadcastPublicView();
     });
 
+    $("#h-clear-log").disabled=!hostState.log.length;
     $("#h-log").innerHTML = hostState.log.slice(0, 40).map(l =>
       '<div class="log-item ' + (l.secret ? "secret" : "") + '"><div class="log-meta"><span>' + (l.secret ? "🔒 Geheimer SL-Wurf" : "Tisch-Log") + '</span><span>' + new Date(l.ts).toLocaleTimeString("de-DE") + '</span></div><div>' + esc(l.text) + '</div></div>'
     ).join("");
@@ -940,7 +941,7 @@ tr.active-turn td{background:var(--pale)!important}
     hostState.round++; hostState.turnIndex = 0;
     saveHostState(); renderHost(); broadcastPublicView();
   };
-  $("#h-clear-log").onclick = () => { hostState.log = []; saveHostState(); renderHost(); broadcastPublicView(); };
+  $("#h-clear-log").onclick = () => { if(!confirm("Wurfprotokoll einschließlich geheimer Würfe leeren?"))return;hostState.log = []; saveHostState(); renderHost(); broadcastPublicView(); };
 
   // ---- WebRTC & Backup Dialogs ----
   $("#btn-net").onclick = () => $("#dlg-net").showModal();
