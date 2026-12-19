@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f8f8fb">
+<title>SpielTisch Arena · Host-Autoritativer Browser-Spieltisch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23613bd6'/%3E%3Cpolygon points='32,10 52,22 52,42 32,54 12,42 12,22' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Ctext x='32' y='38' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-size='18' font-weight='bold'%3E20%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f8f8fb;--surface:#ffffff;--ink:#221e32;--sub:#666376;
+  --brand:#613bd6;--accent:#6b45e7;--deep:#4a29b7;--pale:#f1edff;
+  --edge:#e5e3eb;--teal:#12624e;--teal-bg:#e7f6f1;--error:#ab2450;--error-bg:#fdebf0;
+  --amber:#9a5b00;--amber-bg:#fff5e0;--blue:#1d5fa7;--blue-bg:#e8f2fd;
+  --shadow:0 6px 20px #29204406,0 1px 3px #20134505;
+  --radius:12px;--font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--edge);padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.brand-mark{width:32px;height:32px;border-radius:9px;background:var(--brand);display:grid;place-items:center;color:#fff}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--sub);line-height:1.1}
+.role-switch{display:inline-flex;background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:3px;gap:3px}
+.role-switch button{border:0;background:transparent;padding:6px 13px;border-radius:8px;font-size:13px;font-weight:700;color:var(--sub)}
+.role-switch button.active{background:var(--brand);color:#fff}
+.actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--edge);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--deep);border-color:var(--deep);color:#fff}
+.btn.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.danger{color:var(--error);border-color:#f0c4d2}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:7px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.pill.live{background:var(--teal-bg);color:var(--teal)}
+.pill.warn{background:var(--amber-bg);color:var(--amber)}
+.pill.secret{background:var(--error-bg);color:var(--error)}
+.pill.brand{background:var(--pale);color:var(--brand)}
+.main{max-width:1400px;margin:0 auto;padding:20px}
+.grid-host{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:18px;align-items:start}
+.grid-host>*,.grid-player>*{min-width:0}
+.grid-player{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:16px;min-width:0;overflow-x:auto}
+.card h2,.card h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+input[type="text"],input[type="number"],select,textarea{border:1px solid var(--edge);border-radius:8px;padding:7px 10px;background:var(--surface);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--pale)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 9px;border-bottom:1px solid var(--edge);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--sub);font-weight:700;background:var(--bg)}
+tr.active-turn{background:var(--pale)}
+tr.hidden-row{opacity:.68;background:#fff8fa}
+.ini-val{font-family:var(--mono);font-size:16px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
+.dice-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.die-btn{border:1px solid var(--edge);background:var(--bg);padding:8px 12px;border-radius:9px;font-weight:700;font-size:13px;font-family:var(--mono)}
+.die-btn:hover{border-color:var(--brand);background:var(--pale);color:var(--brand)}
+.log-list{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.log-item{background:var(--bg);border:1px solid var(--edge);border-radius:9px;padding:8px 10px;font-size:13px}
+.log-item.secret{border-color:#f0c4d2;background:var(--error-bg)}
+.log-meta{font-size:11px;color:var(--sub);display:flex;justify-content:space-between}
+.grid-canvas-wrap{border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:#fcfcfe}
+#grid-canvas,#p-grid-canvas{width:100%;height:340px;display:block}
+.hero-roll{background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.hero-roll .big-num{font-size:38px;font-weight:800;font-family:var(--mono);line-height:1}
+.peer-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--edge);border-radius:9px;margin-bottom:7px;font-size:13px;background:var(--bg)}
+dialog{border:1px solid var(--edge);border-radius:16px;padding:0;max-width:650px;width:94vw;box-shadow:0 24px 60px rgba(34,30,50,.22);color:var(--ink)}
+dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
+.dlg-head{padding:15px 18px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:center}
+.dlg-body{padding:16px 18px;max-height:74vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.mono{font-family:var(--mono);font-size:12px}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--ink);color:#fff;padding:9px 15px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s;z-index:100}
+.toast.show{opacity:1;transform:translateY(0)}
+@media (max-width:980px){.grid-host,.grid-player{grid-template-columns:1fr}}
+@media print{.topbar,.btn,.dice-row{display:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/><circle cx="12" cy="12" r="2.5"/></svg>
+    </div>
+    <div>SpielTisch Arena<small>Host-Tab ist der Server · CSPRNG</small></div>
+  </div>
+
+  <div class="role-switch" role="tablist">
+    <button id="mode-host" class="active">Host (Spielleiter)</button>
+    <button id="mode-player">Spieler (Client)</button>
+  </div>
+
+  <div class="actions">
+    <span class="pill brand">Raum: <span id="top-room">ARENA-2026</span></span>
+    <span class="pill live" id="top-latency">Host aktiv</span>
+    <button class="btn" id="btn-net">Netzwerk / STUN-TURN</button>
+    <button class="btn" id="btn-io">Backup</button>
+  </div>
+</header>
+
+<main class="main">
+  <!-- HOST VIEW -->
+  <section id="view-host">
+    <div class="grid-host">
+      <div>
+        <div class="card">
+          <h2>
+            <span>Initiative-Tabelle · Runde <span id="h-round">1</span></span>
+            <span style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn sm" id="h-roll-all-npc">NSC-Ini würfeln</button>
+              <button class="btn sm primary" id="h-next-turn">Nächster Zug →</button>
+              <button class="btn sm" id="h-new-round">Neue Runde</button>
+            </span>
+          </h2>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr><th>Ini</th><th>Figur</th><th>Typ</th><th>LP</th><th>Status</th><th>SL-Geheim</th><th>Aktionen</th></tr>
+              </thead>
+              <tbody id="h-ini-body"></tbody>
+            </table>
+          </div>
+          <div style="display:grid;grid-template-columns:1.3fr .8fr .7fr .7fr auto;gap:8px;margin-top:12px">
+            <input type="text" id="new-fig-name" placeholder="Neue Figur (z. B. Kobra, Wache)">
+            <select id="new-fig-type"><option value="player">Spieler</option><option value="npc">NSC</option><option value="enemy">Gegner</option></select>
+            <input type="number" id="new-fig-hp" value="20" placeholder="LP">
+            <input type="number" id="new-fig-bonus" value="2" placeholder="Geheim-Bonus">
+            <button class="btn primary" id="h-add-fig">+ Figur</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span>Taktisches Raster (12×8)</span><span style="font-size:12px;color:var(--sub);font-weight:500">Ziehe Tokens per Maus — verdeckte Figuren bleiben für Spieler unsichtbar</span></h2>
+          <div class="grid-canvas-wrap"><canvas id="grid-canvas"></canvas></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2><span>Verbundene Spieler</span><span class="pill live" id="h-peer-count">0 online</span></h2>
+          <div id="h-peers"></div>
+          <div style="font-size:12px;color:var(--sub);margin-top:6px">Tipp: Öffne diese Datei in einem zweiten Browser-Tab und wähle oben <strong>Spieler (Client)</strong> für den sofortigen Multi-Tab-Test!</div>
+        </div>
+
+        <div class="card">
+          <h2><span>Autoritativer SL-Würfler</span><span class="pill secret">CSPRNG</span></h2>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+            <label style="font-size:12.5px">Anzahl <input type="number" id="h-die-cnt" value="1" min="1" max="10" style="width:62px"></label>
+            <label style="font-size:12.5px">Mod <input type="number" id="h-die-mod" value="0" style="width:66px"></label>
+            <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;margin-left:auto"><input type="checkbox" id="h-die-secret" checked> Geheim</label>
+          </div>
+          <div class="dice-row" id="h-dice-btns"></div>
+        </div>
+
+        <div class="card">
+          <h2><span>Host-Protokoll (inkl. Geheimwürfe)</span><button class="btn sm" id="h-clear-log">Leeren</button></h2>
+          <div class="log-list" id="h-log"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAYER VIEW -->
+  <section id="view-player" style="display:none">
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Dein Spielername
+          <input type="text" id="p-name" value="Spieler 1">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Raum-Code
+          <input type="text" id="p-room" value="ARENA-2026">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Deine Figur
+          <select id="p-figure" style="min-width:190px"><option value="">— Warte auf Host —</option></select>
+        </label>
+        <button class="btn primary" id="p-connect">Mit Host verbinden</button>
+        <span class="pill warn" id="p-conn-status">Nicht verbunden</span>
+      </div>
+    </div>
+
+    <div class="grid-player">
+      <div>
+        <div class="hero-roll" style="margin-bottom:16px">
+          <div>
+            <div style="font-size:12px;opacity:.85;font-weight:600">HOST-AUTORITATIVER WURF</div>
+            <div style="font-size:18px;font-weight:800;margin:2px 0">Kein lokales Würfeln — Host berechnet Ergebnis</div>
+            <div style="font-size:12.5px;opacity:.9" id="p-last-roll-detail">Wähle deine Figur und fordere einen Wurf beim Host an.</div>
+          </div>
+          <div class="big-num" id="p-last-roll-num">—</div>
+        </div>
+
+        <div class="card">
+          <h2><span>Würfel-Anfrage an Host senden</span><button class="btn primary" id="p-roll-ini">⚡ Ini würfeln</button></h2>
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+            <label style="font-size:12.5px">Anzahl <input type="number" id="p-die-cnt" value="1" min="1" max="10" style="width:62px"></label>
+            <label style="font-size:12.5px">Bonus <input type="number" id="p-die-mod" value="0" style="width:66px"></label>
+          </div>
+          <div class="dice-row" id="p-dice-btns"></div>
+        </div>
+
+        <div class="card">
+          <h2><span>Öffentliches Tisch-Protokoll</span></h2>
+          <div class="log-list" id="p-log"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2><span>Initiative-Reihenfolge (Sichtbare Figuren) · Runde <span id="p-round">1</span></span></h2>
+          <table>
+            <thead><tr><th>Ini</th><th>Figur</th><th>Typ</th><th>Status</th></tr></thead>
+            <tbody id="p-ini-body"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2><span>Gemeinsames Taktik-Raster (Live vom Host)</span></h2>
+          <div class="grid-canvas-wrap"><canvas id="p-grid-canvas"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- NETWORK / WEBRTC DIALOG -->
+<dialog id="dlg-net">
+  <div class="dlg-head"><h3>Netzwerk, WebRTC &amp; STUN/TURN-Konfiguration</h3><button class="btn sm" onclick="document.getElementById('dlg-net').close()">✕</button></div>
+  <div class="dlg-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Raum-Code (BroadcastChannel)
+        <input type="text" id="net-room" value="ARENA-2026">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">Optionale WebSocket-Signalisierung (URL)
+        <input type="text" id="net-ws" placeholder="wss://eigener-signaling-server.example">
+      </label>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub)">STUN / TURN iceServers (JSON)
+      <textarea id="net-ice" rows="2" class="mono">[{"urls":"stun:stun.l.google.com:19302"}]</textarea>
+    </label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary sm" id="net-apply-room">Raum übernehmen</button>
+      <button class="btn sm" id="rtc-offer">1. WebRTC Offer (Host)</button>
+      <button class="btn sm" id="rtc-answer">2. WebRTC Answer (Spieler)</button>
+      <button class="btn sm" id="rtc-accept">3. Answer annehmen (Host)</button>
+    </div>
+    <textarea id="rtc-sdp" rows="4" class="mono" placeholder="WebRTC SDP Offer/Answer hier kopieren oder einfügen …"></textarea>
+    <div id="net-status" style="font-size:12.5px;color:var(--sub)">BroadcastChannel aktiv für lokale Tabs; WebRTC bereit für Geräteübergreifend.</div>
+  </div>
+</dialog>
+
+<!-- BACKUP DIALOG -->
+<dialog id="dlg-io">
+  <div class="dlg-head"><h3>Begegnung sichern &amp; laden</h3><button class="btn sm" onclick="document.getElementById('dlg-io').close()">✕</button></div>
+  <div class="dlg-body">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn primary" id="io-exp">Host-Begegnung als JSON exportieren</button>
+      <label class="btn">JSON laden<input type="file" id="io-imp" accept=".json,application/json" hidden></label>
+      <button class="btn danger" id="io-reset">Standard-Begegnung laden</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const uid = () => "id_" + Math.random().toString(36).slice(2, 9);
+  const DICE = [4, 6, 8, 10, 12, 20, 100];
+  const COLS = 12, ROWS = 8;
+
+  function toast(msg) {
+    const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  // ---- Cryptographically unbiased RNG (Host only!) ----
+  function secureDie(sides) {
+    const max = Math.floor(0x100000000 / sides) * sides;
+    const buf = new Uint32Array(1);
+    let r;
+    do { crypto.getRandomValues(buf); r = buf[0]; } while (r >= max);
+    return (r % sides) + 1;
+  }
+  function secureRoll(count, sides, bonus) {
+    const rolls = [];
+    for (let i = 0; i < count; i++) rolls.push(secureDie(sides));
+    const sum = rolls.reduce((a, b) => a + b, 0) + (bonus || 0);
+    return { rolls: rolls, total: sum };
+  }
+
+  // ---- IndexedDB persistence for Host state ----
+  const DB_NAME = "spieltisch_arena_db_v1";
+  const LS_KEY = "spieltisch_arena_state_v1";
+  let idb = null;
+  function openDB() {
+    return new Promise(res => {
+      if (!("indexedDB" in window)) return res(null);
+      try {
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("kv");
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  async function loadHostState() {
+    idb = await openDB();
+    if (idb) {
+      const v = await new Promise(res => {
+        try { const r = idb.transaction("kv","readonly").objectStore("kv").get("host"); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); }
+      });
+      if (v) return v;
+    }
+    try { const raw = localStorage.getItem(LS_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function saveHostState() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(hostState)); } catch (e) {}
+    if (idb) try { idb.transaction("kv","readwrite").objectStore("kv").put(hostState, "host"); } catch (e) {}
+  }
+
+  function makeDemoHostState() {
+    return {
+      schemaVersion: 1,
+      room: "ARENA-2026",
+      round: 1,
+      turnIndex: 0,
+      figures: [
+        { id: "f1", name: "Kobra", type: "player", hp: 28, maxHp: 28, status: "Bereit", ini: 18, secretIniBonus: 4, secretNote: "Scharfsinn +2", hidden: false, gx: 2, gy: 3, color: "#613bd6" },
+        { id: "f2", name: "Lyra", type: "player", hp: 24, maxHp: 24, status: "Bereit", ini: 15, secretIniBonus: 2, secretNote: "Heiltrank im Gepäck", hidden: false, gx: 3, gy: 5, color: "#12624e" },
+        { id: "f3", name: "Torben", type: "player", hp: 34, maxHp: 34, status: "Schild hoch", ini: 11, secretIniBonus: 1, secretNote: "Schwere Rüstung", hidden: false, gx: 4, gy: 2, color: "#1d5fa7" },
+        { id: "f4", name: "Brückenwächter", type: "enemy", hp: 30, maxHp: 30, status: "Wachsam", ini: 14, secretIniBonus: 3, secretNote: "Verstärkung in Runde 3", hidden: false, gx: 8, gy: 3, color: "#ab2450" },
+        { id: "f5", name: "Schattenschütze", type: "enemy", hp: 18, maxHp: 18, status: "Versteckt", ini: 19, secretIniBonus: 5, secretNote: "Noch unentdeckt im Hinterhalt!", hidden: true, gx: 10, gy: 1, color: "#9a5b00" }
+      ],
+      log: [
+        { id: "l1", ts: Date.now() - 60000, text: "Begegnung gestartet · Host-Autorität aktiv.", secret: false }
+      ]
+    };
+  }
+
+  let role = "host";
+  let hostState = makeDemoHostState();
+  let connectedClients = new Map(); // clientId -> { name, figureId, rttMs, lastSeen, transport }
+  let playerState = { clientId: uid(), connected: false, rttMs: null, view: null };
+
+  // ---- Transport (BroadcastChannel + WebRTC DataChannel) ----
+  let bc = null, pc = null, dc = null;
+  function sendRaw(obj) {
+    const str = JSON.stringify(obj);
+    if (bc) try { bc.postMessage(str); } catch (e) {}
+    if (dc && dc.readyState === "open") try { dc.send(str); } catch (e) {}
+  }
+  function bindTransport(room) {
+    if (bc) bc.close();
+    $("#top-room").textContent = room;
+    $("#net-room").value = room;
+    $("#p-room").value = room;
+    if ("BroadcastChannel" in window) {
+      bc = new BroadcastChannel("spieltisch_arena_" + room);
+      bc.onmessage = e => handlePacket(e.data, "BroadcastChannel");
+    }
+  }
+
+  function buildPublicView() {
+    const sorted = getSortedFigures().filter(f => !f.hidden);
+    return {
+      room: hostState.room,
+      round: hostState.round,
+      turnIndex: hostState.turnIndex,
+      activeFigureId: (getSortedFigures()[hostState.turnIndex] || {}).id || null,
+      publicFigures: sorted.map(f => ({
+        id: f.id, name: f.name, type: f.type, status: f.status, ini: f.ini, gx: f.gx, gy: f.gy, color: f.color
+      })),
+      publicLog: hostState.log.filter(l => !l.secret).slice(0, 40)
+    };
+  }
+  function broadcastPublicView() {
+    if (role !== "host") return;
+    sendRaw({ type: "STATE_VIEW", payload: buildPublicView() });
+  }
+
+  function handlePacket(raw, transport) {
+    let msg;
+    try { msg = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { return; }
+
+    if (role === "host") {
+      if (msg.type === "HELLO") {
+        connectedClients.set(msg.clientId, {
+          name: msg.playerName || "Spieler",
+          figureId: msg.figureId || "",
+          rttMs: (connectedClients.get(msg.clientId) || {}).rttMs || 0,
+          lastSeen: Date.now(),
+          transport: transport
+        });
+        broadcastPublicView();
+        renderHost();
+      } else if (msg.type === "PONG") {
+        const c = connectedClients.get(msg.clientId);
+        if (c && msg.sentAt) {
+          c.rttMs = Math.max(0, Date.now() - msg.sentAt);
+          c.lastSeen = Date.now();
+          sendRaw({ type: "RTT_INFO", targetClientId: msg.clientId, rttMs: c.rttMs });
+          renderHostPeers();
+        }
+      } else if (msg.type === "ROLL_REQ") {
+        const fig = hostState.figures.find(f => f.id === msg.figureId);
+        const actor = fig ? fig.name : (msg.playerName || "Spieler");
+        if (msg.kind === "init") {
+          const bonus = fig ? (Number(fig.secretIniBonus) || 0) : 0;
+          const res = secureRoll(1, 20, bonus);
+          if (fig) fig.ini = res.total;
+          const text = actor + " würfelt Initiative: " + res.total + " (W20: " + res.rolls[0] + (bonus ? " + SL-Mod" : "") + ")";
+          hostState.log.unshift({ id: uid(), ts: Date.now(), text: text + " [SL-Detail: Bonus " + bonus + "]", publicText: text, secret: false });
+          saveHostState();
+          sendRaw({ type: "ROLL_RESULT", targetClientId: msg.clientId, total: res.total, text: text, kind: "init" });
+          broadcastPublicView();
+          renderHost();
+          toast("Host-Wurf für " + actor + ": " + res.total);
+        } else {
+          const sides = Math.max(2, Math.min(1000, Number(msg.sides) || 20));
+          const count = Math.max(1, Math.min(20, Number(msg.count) || 1));
+          const bonus = Number(msg.bonus) || 0;
+          const res = secureRoll(count, sides, bonus);
+          const text = actor + " würfelt " + count + "W" + sides + (bonus ? (bonus > 0 ? "+" + bonus : bonus) : "") + " = " + res.total + " [" + res.rolls.join(", ") + "]";
+          hostState.log.unshift({ id: uid(), ts: Date.now(), text: text, secret: false });
+          saveHostState();
+          sendRaw({ type: "ROLL_RESULT", targetClientId: msg.clientId, total: res.total, text: text, kind: "custom" });
+          broadcastPublicView();
+          renderHost();
+        }
+      }
+    } else {
+      // Player mode
+      if (msg.type === "PING") {
+        sendRaw({ type: "PONG", clientId: playerState.clientId, sentAt: msg.sentAt });
+      } else if (msg.type === "RTT_INFO" && msg.targetClientId === playerState.clientId) {
+        playerState.rttMs = msg.rttMs;
+        $("#top-latency").textContent = "Latenz: " + msg.rttMs + " ms";
+      } else if (msg.type === "STATE_VIEW") {
+        playerState.connected = true;
+        playerState.view = msg.payload;
+        $("#p-conn-status").textContent = "Verbunden mit Host (" + transport + ")";
+        $("#p-conn-status").className = "pill live";
+        renderPlayer();
+      } else if (msg.type === "ROLL_RESULT" && msg.targetClientId === playerState.clientId) {
+        $("#p-last-roll-num").textContent = String(msg.total);
+        $("#p-last-roll-detail").textContent = msg.text;
+        toast("Host-Ergebnis: " + msg.total);
+      }
+    }
+  }
+
+  // Host heartbeat ping every 2.5s
+  setInterval(() => {
+    if (role === "host") {
+      sendRaw({ type: "PING", sentAt: Date.now() });
+      const cutoff = Date.now() - 12000;
+      let removed = false;
+      connectedClients.forEach((v, k) => { if (v.lastSeen < cutoff) { connectedClients.delete(k); removed = true; } });
+      if (removed) renderHostPeers();
+    }
+  }, 2500);
+
+  function getSortedFigures() {
+    return hostState.figures.slice().sort((a, b) => (b.ini || 0) - (a.ini || 0));
+  }
+
+  // ---- Host UI ----
+  function renderHost() {
+    $("#h-round").textContent = String(hostState.round);
+    const sorted = getSortedFigures();
+    if (hostState.turnIndex >= sorted.length) hostState.turnIndex = 0;
+
+    $("#h-ini-body").innerHTML = sorted.map((f, idx) => {
+      const isTurn = idx === hostState.turnIndex;
+      const typeLabel = f.type === "player" ? "Spieler" : (f.type === "enemy" ? "Gegner" : "NSC");
+      return '<tr class="' + (isTurn ? "active-turn " : "") + (f.hidden ? "hidden-row" : "") + '">' +
+        '<td><span class="ini-val">' + (f.ini == null ? "—" : f.ini) + '</span></td>' +
+        '<td><strong>' + esc(f.name) + '</strong>' + (isTurn ? ' <span class="pill brand">Am Zug</span>' : '') + '</td>' +
+        '<td>' + typeLabel + '</td>' +
+        '<td style="white-space:nowrap">' +
+          '<button class="btn sm" data-hp="-1" data-fid="' + esc(f.id) + '">−</button> ' +
+          '<strong style="font-variant-numeric:tabular-nums">' + f.hp + '/' + f.maxHp + '</strong> ' +
+          '<button class="btn sm" data-hp="1" data-fid="' + esc(f.id) + '">+</button>' +
+        '</td>' +
+        '<td><input type="text" value="' + esc(f.status) + '" data-st-fid="' + esc(f.id) + '" style="width:105px;padding:4px 7px;font-size:12px"></td>' +
+        '<td style="font-size:12px;color:var(--error)">Bonus +' + (f.secretIniBonus || 0) + (f.hidden ? ' · <strong>Verdeckt</strong>' : '') + '</td>' +
+        '<td style="white-space:nowrap">' +
+          '<button class="btn sm" data-toggle-hide="' + esc(f.id) + '">' + (f.hidden ? "Aufdecken" : "Verdecken") + '</button> ' +
+          '<button class="btn sm danger" data-del-fig="' + esc(f.id) + '">✕</button>' +
+        '</td></tr>';
+    }).join("");
+
+    document.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => {
+      const f = hostState.figures.find(x => x.id === b.dataset.fid);
+      if (f) { f.hp = Math.max(0, Math.min(f.maxHp, f.hp + Number(b.dataset.hp))); saveHostState(); renderHost(); broadcastPublicView(); }
+    });
+    document.querySelectorAll("[data-st-fid]").forEach(inp => inp.onchange = () => {
+      const f = hostState.figures.find(x => x.id === inp.dataset.stFid);
+      if (f) { f.status = inp.value; saveHostState(); broadcastPublicView(); }
+    });
+    document.querySelectorAll("[data-toggle-hide]").forEach(b => b.onclick = () => {
+      const f = hostState.figures.find(x => x.id === b.dataset.toggleHide);
+      if (f) { f.hidden = !f.hidden; saveHostState(); renderHost(); broadcastPublicView(); }
+    });
+    document.querySelectorAll("[data-del-fig]").forEach(b => b.onclick = () => {
+      hostState.figures = hostState.figures.filter(x => x.id !== b.dataset.delFig);
+      saveHostState(); renderHost(); broadcastPublicView();
+    });
+
+    $("#h-log").innerHTML = hostState.log.slice(0, 40).map(l =>
+      '<div class="log-item ' + (l.secret ? "secret" : "") + '"><div class="log-meta"><span>' + (l.secret ? "🔒 Geheimer SL-Wurf" : "Tisch-Log") + '</span><span>' + new Date(l.ts).toLocaleTimeString("de-DE") + '</span></div><div>' + esc(l.text) + '</div></div>'
+    ).join("");
+
+    renderHostPeers();
+    drawGrid($("#grid-canvas"), hostState.figures, true);
+  }
+
+  function renderHostPeers() {
+    $("#h-peer-count").textContent = connectedClients.size + " online";
+    if (!connectedClients.size) {
+      $("#h-peers").innerHTML = '<div style="font-size:13px;color:var(--sub)">Noch kein Spieler verbunden.</div>';
+      return;
+    }
+    const items = [];
+    connectedClients.forEach(c => {
+      const fig = hostState.figures.find(f => f.id === c.figureId);
+      items.push('<div class="peer-row"><div><strong>' + esc(c.name) + '</strong> <span style="color:var(--sub)">(' + esc(fig ? fig.name : "Keine Figur") + ')</span></div><span class="pill live">' + c.rttMs + ' ms</span></div>');
+    });
+    $("#h-peers").innerHTML = items.join("");
+  }
+
+  // ---- Player UI ----
+  function renderPlayer() {
+    const v = playerState.view;
+    if (!v) return;
+    $("#p-round").textContent = String(v.round);
+    const sel = $("#p-figure");
+    const cur = sel.value;
+    const playerFigs = v.publicFigures.filter(f => f.type === "player");
+    sel.innerHTML = '<option value="">— Figur wählen —</option>' +
+      playerFigs.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>').join("");
+    if (cur && playerFigs.some(f => f.id === cur)) sel.value = cur;
+    else if (playerFigs.length && !cur) sel.value = playerFigs[0].id;
+
+    $("#p-ini-body").innerHTML = v.publicFigures.map(f => {
+      const isTurn = f.id === v.activeFigureId;
+      return '<tr class="' + (isTurn ? "active-turn" : "") + '"><td><span class="ini-val">' + (f.ini == null ? "—" : f.ini) + '</span></td><td><strong>' + esc(f.name) + '</strong>' + (isTurn ? ' <span class="pill brand">Am Zug</span>' : '') + '</td><td>' + (f.type === "player" ? "Spieler" : "Gegner/NSC") + '</td><td>' + esc(f.status) + '</td></tr>';
+    }).join("");
+
+    $("#p-log").innerHTML = (v.publicLog || []).map(l =>
+      '<div class="log-item"><div class="log-meta"><span>Host-Bestätigt</span><span>' + new Date(l.ts).toLocaleTimeString("de-DE") + '</span></div><div>' + esc(l.publicText || l.text) + '</div></div>'
+    ).join("");
+
+    drawGrid($("#p-grid-canvas"), v.publicFigures, false);
+  }
+
+  // ---- Tactical 12x8 Grid Canvas ----
+  function drawGrid(canvas, figures, showHidden) {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cw = rect.width / COLS, ch = rect.height / ROWS;
+
+    ctx.fillStyle = "#fcfcfe";
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.strokeStyle = "#e5e3eb";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x * cw, 0); ctx.lineTo(x * cw, rect.height); ctx.stroke(); }
+    for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * ch); ctx.lineTo(rect.width, y * ch); ctx.stroke(); }
+
+    (figures || []).forEach(f => {
+      if (f.hidden && !showHidden) return;
+      const cx = (f.gx + 0.5) * cw, cy = (f.gy + 0.5) * ch;
+      const r = Math.min(cw, ch) * 0.36;
+      ctx.save();
+      if (f.hidden) ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = f.color || "#613bd6";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText((f.name || "?").slice(0, 3).toUpperCase(), cx, cy);
+      ctx.restore();
+    });
+  }
+
+  // Host canvas token dragging
+  let dragFig = null;
+  const hCanvas = $("#grid-canvas");
+  hCanvas.addEventListener("mousedown", e => {
+    const rect = hCanvas.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+    dragFig = hostState.figures.find(f => f.gx === gx && f.gy === gy) || null;
+  });
+  hCanvas.addEventListener("mousemove", e => {
+    if (!dragFig) return;
+    const rect = hCanvas.getBoundingClientRect();
+    const gx = Math.max(0, Math.min(COLS - 1, Math.floor(((e.clientX - rect.left) / rect.width) * COLS)));
+    const gy = Math.max(0, Math.min(ROWS - 1, Math.floor(((e.clientY - rect.top) / rect.height) * ROWS)));
+    if (dragFig.gx !== gx || dragFig.gy !== gy) {
+      dragFig.gx = gx; dragFig.gy = gy;
+      drawGrid(hCanvas, hostState.figures, true);
+    }
+  });
+  window.addEventListener("mouseup", () => {
+    if (dragFig) { dragFig = null; saveHostState(); broadcastPublicView(); }
+  });
+
+  // ---- Dice Buttons ----
+  $("#h-dice-btns").innerHTML = DICE.map(d => '<button class="die-btn" data-h-die="' + d + '">W' + d + '</button>').join("");
+  $("#p-dice-btns").innerHTML = DICE.map(d => '<button class="die-btn" data-p-die="' + d + '">W' + d + '</button>').join("");
+
+  document.querySelectorAll("[data-h-die]").forEach(b => b.onclick = () => {
+    const sides = Number(b.dataset.hDie);
+    const cnt = Math.max(1, Number($("#h-die-cnt").value) || 1);
+    const mod = Number($("#h-die-mod").value) || 0;
+    const secret = $("#h-die-secret").checked;
+    const res = secureRoll(cnt, sides, mod);
+    const text = "Spielleiter würfelt " + cnt + "W" + sides + (mod ? (mod > 0 ? "+" + mod : mod) : "") + " = " + res.total + " [" + res.rolls.join(", ") + "]";
+    hostState.log.unshift({ id: uid(), ts: Date.now(), text: text, secret: secret });
+    saveHostState(); renderHost();
+    if (!secret) broadcastPublicView();
+    toast((secret ? "Geheimwurf: " : "Wurf: ") + res.total);
+  });
+
+  function sendPlayerRoll(kind, sides) {
+    sendRaw({
+      type: "ROLL_REQ",
+      clientId: playerState.clientId,
+      playerName: $("#p-name").value.trim() || "Spieler",
+      figureId: $("#p-figure").value,
+      kind: kind,
+      sides: sides || 20,
+      count: Math.max(1, Number($("#p-die-cnt").value) || 1),
+      bonus: Number($("#p-die-mod").value) || 0
+    });
+  }
+  document.querySelectorAll("[data-p-die]").forEach(b => b.onclick = () => sendPlayerRoll("custom", Number(b.dataset.pDie)));
+  $("#p-roll-ini").onclick = () => sendPlayerRoll("init", 20);
+
+  function playerHello() {
+    sendRaw({
+      type: "HELLO",
+      clientId: playerState.clientId,
+      playerName: $("#p-name").value.trim() || "Spieler",
+      figureId: $("#p-figure").value
+    });
+  }
+  $("#p-connect").onclick = () => {
+    bindTransport($("#p-room").value.trim() || "ARENA-2026");
+    playerHello();
+    toast("Verbindungsanfrage an Host gesendet");
+  };
+  $("#p-figure").onchange = playerHello;
+
+  // ---- Role switching ----
+  function setRole(r) {
+    role = r;
+    $("#mode-host").classList.toggle("active", r === "host");
+    $("#mode-player").classList.toggle("active", r === "player");
+    $("#view-host").style.display = r === "host" ? "" : "none";
+    $("#view-player").style.display = r === "player" ? "" : "none";
+    if (r === "host") {
+      $("#top-latency").textContent = "Host aktiv";
+      renderHost();
+      broadcastPublicView();
+    } else {
+      $("#top-latency").textContent = "Warte auf Ping …";
+      playerHello();
+    }
+  }
+  $("#mode-host").onclick = () => setRole("host");
+  $("#mode-player").onclick = () => setRole("player");
+
+  // ---- Host Controls ----
+  $("#h-add-fig").onclick = () => {
+    const name = $("#new-fig-name").value.trim(); if (!name) return;
+    const hp = Math.max(1, Number($("#new-fig-hp").value) || 20);
+    const type = $("#new-fig-type").value;
+    hostState.figures.push({
+      id: uid(), name: name, type: type, hp: hp, maxHp: hp, status: "Bereit", ini: null,
+      secretIniBonus: Number($("#new-fig-bonus").value) || 0, secretNote: "", hidden: type === "enemy",
+      gx: Math.floor(Math.random() * COLS), gy: Math.floor(Math.random() * ROWS),
+      color: type === "player" ? "#613bd6" : (type === "enemy" ? "#ab2450" : "#12624e")
+    });
+    $("#new-fig-name").value = "";
+    saveHostState(); renderHost(); broadcastPublicView();
+  };
+  $("#h-roll-all-npc").onclick = () => {
+    hostState.figures.filter(f => f.type !== "player").forEach(f => {
+      const res = secureRoll(1, 20, Number(f.secretIniBonus) || 0);
+      f.ini = res.total;
+    });
+    hostState.log.unshift({ id: uid(), ts: Date.now(), text: "Host hat Initiative für alle NSCs/Gegner gewürfelt.", secret: false });
+    saveHostState(); renderHost(); broadcastPublicView();
+  };
+  $("#h-next-turn").onclick = () => {
+    const n = hostState.figures.length; if (!n) return;
+    hostState.turnIndex = (hostState.turnIndex + 1) % n;
+    if (hostState.turnIndex === 0) hostState.round++;
+    saveHostState(); renderHost(); broadcastPublicView();
+  };
+  $("#h-new-round").onclick = () => {
+    hostState.round++; hostState.turnIndex = 0;
+    saveHostState(); renderHost(); broadcastPublicView();
+  };
+  $("#h-clear-log").onclick = () => { hostState.log = []; saveHostState(); renderHost(); broadcastPublicView(); };
+
+  // ---- WebRTC & Backup Dialogs ----
+  $("#btn-net").onclick = () => $("#dlg-net").showModal();
+  $("#btn-io").onclick = () => $("#dlg-io").showModal();
+  $("#net-apply-room").onclick = () => {
+    hostState.room = $("#net-room").value.trim() || "ARENA-2026";
+    bindTransport(hostState.room);
+    if (role === "host") broadcastPublicView(); else playerHello();
+    toast("Raum gewechselt: " + hostState.room);
+  };
+  function makePeer() {
+    if (pc) pc.close();
+    let ice = []; try { ice = JSON.parse($("#net-ice").value); } catch (e) {}
+    pc = new RTCPeerConnection({ iceServers: ice });
+    pc.ondatachannel = e => bindDC(e.channel);
+    return pc;
+  }
+  function bindDC(ch) {
+    dc = ch;
+    dc.onopen = () => {
+      $("#net-status").textContent = "WebRTC DataChannel verbunden!";
+      if (role === "host") broadcastPublicView(); else playerHello();
+    };
+    dc.onmessage = e => handlePacket(e.data, "WebRTC");
+  }
+  function waitIce(p) {
+    return new Promise(res => {
+      if (p.iceGatheringState === "complete") return res();
+      const fn = () => { if (p.iceGatheringState === "complete") { p.removeEventListener("icegatheringstatechange", fn); res(); } };
+      p.addEventListener("icegatheringstatechange", fn); setTimeout(res, 2500);
+    });
+  }
+  $("#rtc-offer").onclick = async () => {
+    const p = makePeer(); bindDC(p.createDataChannel("spieltisch"));
+    await p.setLocalDescription(await p.createOffer()); await waitIce(p);
+    $("#rtc-sdp").value = JSON.stringify(p.localDescription); toast("WebRTC Offer erzeugt");
+  };
+  $("#rtc-answer").onclick = async () => {
+    try {
+      const p = makePeer(); await p.setRemoteDescription(JSON.parse($("#rtc-sdp").value));
+      await p.setLocalDescription(await p.createAnswer()); await waitIce(p);
+      $("#rtc-sdp").value = JSON.stringify(p.localDescription); toast("WebRTC Answer erzeugt");
+    } catch (e) { toast("Ungültiges Offer-SDP"); }
+  };
+  $("#rtc-accept").onclick = async () => {
+    try { if (!pc) return; await pc.setRemoteDescription(JSON.parse($("#rtc-sdp").value)); toast("Answer übernommen"); }
+    catch (e) { toast("Ungültiges Answer-SDP"); }
+  };
+
+  $("#io-exp").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(hostState, null, 2)], { type: "application/json" }));
+    a.download = "spieltisch-begegnung.json"; a.click();
+  };
+  $("#io-imp").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const obj = JSON.parse(r.result);
+        if (Array.isArray(obj.figures)) { hostState = obj; saveHostState(); renderHost(); broadcastPublicView(); $("#dlg-io").close(); toast("Begegnung geladen"); }
+      } catch (err) { toast("Ungültige Datei"); }
+    };
+    r.readAsText(f);
+  };
+  $("#io-reset").onclick = () => { hostState = makeDemoHostState(); saveHostState(); renderHost(); broadcastPublicView(); $("#dlg-io").close(); toast("Standard-Begegnung geladen"); };
+
+  (async function init() {
+    const loaded = await loadHostState();
+    if (loaded && Array.isArray(loaded.figures)) hostState = loaded;
+    bindTransport(hostState.room || "ARENA-2026");
+    renderHost();
+    window.addEventListener("resize", () => {
+      if (role === "host") drawGrid($("#grid-canvas"), hostState.figures, true);
+      else if (playerState.view) drawGrid($("#p-grid-canvas"), playerState.view.publicFigures, false);
+    });
+  })();
+
+  /* ===== Progressive WebMCP Adapter (W3C toolManager + Chrome modelContext) ===== */
+  (function registerWebMcpTools() {
+    const tools = [
+      {
+        name: "get_initiative_order",
+        title: "Öffentliche Initiativ-Reihenfolge abrufen",
+        description: "Liefert ausschließlich spielersichere, öffentliche Figuren und Initiativwerte ohne geheime SL-Notizen oder versteckte Figuren.",
+        inputSchema: { type: "object", properties: {} },
+        annotations: { readOnlyHint: true, consequentialHint: false },
+        execute: async () => {
+          const pub = typeof buildPublicView === "function" ? buildPublicView() : null;
+          const figs = pub && Array.isArray(pub.publicFigures)
+            ? pub.publicFigures
+            : ((typeof playerState !== "undefined" && playerState.view && playerState.view.publicFigures) || []);
+          return {
+            round: pub ? pub.round : (typeof hostState !== "undefined" ? hostState.round : 1),
+            turnIndex: pub ? pub.turnIndex : 0,
+            figures: figs.map(f => ({ id: f.id, name: f.name, type: f.type, ini: f.ini, status: f.status, gx: f.gx, gy: f.gy }))
+          };
+        }
+      },
+      {
+        name: "request_dice_roll",
+        title: "Spieler-Würfelanfrage senden",
+        description: "Sendet eine spielersichere Würfelanfrage an den autoritativen Host-Tab (z. B. W20 oder W6) ohne Zugriff auf SL-Geheimwerte.",
+        inputSchema: { type: "object", properties: { sides: { type: "number" }, count: { type: "number" }, bonus: { type: "number" }, figureId: { type: "string" } } },
+        annotations: { readOnlyHint: false, consequentialHint: true },
+        execute: async (args = {}) => {
+          const sides = Math.min(100, Math.max(2, Number(args.sides) || 20));
+          const count = Math.min(20, Math.max(1, Number(args.count) || 1));
+          const bonus = Number(args.bonus) || 0;
+          const pkt = { type: "ROLL_REQ", clientId: "webmcp-player", playerName: "WebMCP-Spieler", figureId: String(args.figureId || ""), kind: "custom", sides, count, bonus };
+          if (typeof role !== "undefined" && role === "host" && typeof handlePacket === "function") {
+            handlePacket(pkt);
+            const last = (hostState.log || [])[0] || null;
+            return { ok: true, mode: "host", result: last ? { total: last.total, rolls: last.rolls, summary: last.summary || last.text } : null };
+          }
+          if (typeof sendRaw === "function") { sendRaw(pkt); return { ok: true, mode: "player-request-sent", sides, count, bonus }; }
+          return { ok: false, reason: "Kein aktiver Spieltisch-Transport" };
+        }
+      }
+    ];
+    try {
+      Object.defineProperty(window, "__WEBMCP_TOOLS__", {
+        value: Object.freeze(tools.map(t => Object.freeze({
+          app: "tabletop-arena",
+          name: t.name,
+          title: t.title,
+          description: t.description,
+          inputSchema: t.inputSchema,
+          annotations: t.annotations
+        }))),
+        writable: false,
+        configurable: true
+      });
+    } catch (_) {}
+    for (const t of tools) {
+      try {
+        if (typeof window !== "undefined" && window.toolManager && typeof window.toolManager.registerTool === "function") {
+          window.toolManager.registerTool({
+            name: t.name,
+            naturalLanguageProperties: {
+              title: t.title,
+              description: t.description,
+              inputSchema: t.inputSchema,
+              annotations: t.annotations
+            },
+            execute: t.execute
+          });
+        }
+      } catch (_) {}
+      try {
+        if (typeof document !== "undefined" && document.modelContext && typeof document.modelContext.registerTool === "function") {
+          document.modelContext.registerTool({
+            name: t.name,
+            description: t.description,
+            inputSchema: t.inputSchema,
+            annotations: t.annotations,
+            execute: t.execute
+          });
+        }
+      } catch (_) {}
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
