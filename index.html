@@ -519,7 +519,18 @@ tr.active-turn td{background:var(--pale)!important}
       publicFigures: sorted.map(f => ({
         id: f.id, name: f.name, type: f.type, status: f.status, ini: f.ini, gx: f.gx, gy: f.gy, color: f.color
       })),
-      publicLog: hostState.log.filter(l=>!l.secret&&!l.text.includes("SL-Detail")&&!hostState.figures.some(f=>f.hidden&&l.text.includes(f.name))).slice(0,40).map(({id,ts,text})=>({id,ts,text}))
+      publicLog:hostState.log.flatMap(entry=>{
+        const {id,ts}=entry;
+        if(entry.secret)return [];
+        let text=entry.text;
+        if(text.includes("SL-Detail")){
+          const fig=hostState.figures.find(f=>f.id===entry.initiativeFor&&f.type==="player"&&!f.hidden);
+          if(!fig||!Number.isSafeInteger(entry.initiativeTotal))return [];
+          text=fig.name+" · Initiative "+entry.initiativeTotal
+        }
+        if(hostState.figures.some(f=>f.hidden&&text.includes(f.name)))return [];
+        return [{id,ts,text}]
+      }).slice(0,40)
     };
   }
   function broadcastPublicView() {
@@ -571,7 +582,7 @@ tr.active-turn td{background:var(--pale)!important}
           const res = secureRoll(1, 20, bonus);
           if (fig) fig.ini = res.total;
           const text = actor+" · Initiative "+res.total;
-          hostState.log.unshift({ id: uid(), ts: Date.now(), text: text + " [SL-Detail: Bonus " + bonus + "]", publicText: text, secret: false });
+          hostState.log.unshift({ id: uid(), ts: Date.now(), text: text + " [SL-Detail: Bonus " + bonus + "]", initiativeFor:fig.id, initiativeTotal:res.total, secret: false });
           saveHostState();
           sendRaw({ type: "ROLL_RESULT", targetClientId: msg.clientId, total: res.total, text: text, kind: "init" });
           broadcastPublicView();
