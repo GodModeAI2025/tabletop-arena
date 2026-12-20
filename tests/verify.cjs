@@ -114,7 +114,10 @@ async function main(engine){
    return [state.log.length-size,JSON.stringify(buildPublicView()),state.figures[1].name]
  })
  assert.equal(pub[0],1);assert.doesNotMatch(pub[1],/SL_TEST|SL-Detail|secret|Bonus|"hp"/);assert.ok(!pub[1].includes(pub[2]))
- const q=await page('',p.context());await q.click('#mode-player')
+ await p.click('#btn-net');await p.fill('#net-room','SPIELPROBE')
+ await p.click('#net-apply-room');await p.keyboard.press('Escape')
+ assert.equal(await txt('#top-room'),'SPIELPROBE')
+ const q=await page('',p.context());await q.click('#mode-player');await q.fill('#p-room','SPIELPROBE');await q.click('#p-connect')
  if(engine==='chromium'){
   await q.waitForFunction(()=>testApi.playerState.connected)
   assert.equal(await q.locator('#h-ini-body').innerHTML(),'')
@@ -126,6 +129,11 @@ async function main(engine){
   assert.ok(await q.isDisabled('#p-roll-ini'))
   await q.selectOption('#p-figure',fig.id)
   assert.ok(await q.isEnabled('#p-roll-ini'))
+  const oldLog=await q.innerText('#p-log')
+  await q.click('#p-roll-ini')
+  await q.waitForFunction(old=>document.querySelector('#p-log').innerText!==old,oldLog)
+  assert.match(await q.innerText('#p-log'),/Initiative/)
+  assert.doesNotMatch(await q.innerText('#p-log'),/SL-Detail|Bonus/)
   const name='Figur „'+fig.name+'“ löschen'
   const del=p.getByRole('button',{name,exact:true})
   await del.press('Enter')
