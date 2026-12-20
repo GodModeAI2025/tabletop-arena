@@ -57,6 +57,7 @@ const fileAction=async(a,b,token)=>{
   await b.fill('#p-room','Abstand');await b.click('#p-connect')
   assert.doesNotMatch(await b.innerText('#p-conn-status'),/Verbunden mit Host/)
   assert.ok(!(await b.innerText('#p-ini-body')).includes(token))
+  assert.ok(await b.locator('#p-roll-ini').evaluate(el=>getComputedStyle(el).backgroundColor===getComputedStyle(document.body).backgroundColor))
   assert.equal(await pixels(),false,'Das Raster zeigt den vorherigen Raum')
   assert.equal(await b.locator('#p-figure option').count(),1)
   assert.ok(await b.isDisabled('#p-figure'))
