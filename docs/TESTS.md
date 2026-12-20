@@ -67,3 +67,7 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Das Spielfeld zeigt passende Kurzzeichen und einen Hinweis zur Bewegung per Pfeiltasten. Die Würfel erklären die Seitenzahl und die Anfrage an die Spielleitung. Ohne Web Locks ist vor einer Spielleitung eine ausdrückliche Bestätigung nötig.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Lokale Spielrunde auch bei getrennten Tabkanälen verbinden
+
+Die Dateiprobe nutzt kurzlebige, begrenzte Postfächer mit öffentlichem Spielstand und Spieleranfragen. Geprüft sind Host und Spieler, eigene Raumwahl, erneuter Beitritt, genau ein Wurf pro Aktion und der öffentliche Export. Ein gemeinsam zugänglicher Browserspeicher ist für diesen Ersatzweg erforderlich. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.
