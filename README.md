@@ -50,3 +50,11 @@ Mit Node.js und Playwright prüft `node tests/webmcp-help.cjs` die Hilfe in Chro
 ## Prüfung und Lizenz
 
 Siehe [lokale Tests](docs/TESTS.md) und [Lizenz](LICENSE).
+
+## Nach einem Tab-Absturz
+
+Öffne dieselbe Seite im selben Browserprofil. Bei einer lokalen HTML-Datei verwende den bisherigen Speicherort. Die App vergleicht die lokale Kopie mit der IndexedDB und lädt den neueren gespeicherten Stand. Kontrolliere nach dem Öffnen als Spielleitung die Begegnung und das Wurfprotokoll. Die Verbindung zu den Spielern muss neu hergestellt werden. Die lokale Speicherung enthält auch die privaten Werte der Spielleitung. Nutze dafür ein vertrauenswürdiges Browserprofil. Der öffentliche Export lässt private Werte aus. Noch unbestätigte Eingaben können fehlen. Die Wiederherstellung setzt voraus, dass die Website-Daten noch vorhanden sind.
+
+## Quellen und Lizenzen
+
+Über **Quellen & Lizenzen** findest du die Lizenztexte auch in der heruntergeladenen HTML-Datei. Das [Quellenverzeichnis](docs/QUELLEN.md) trennt eingebettete Bestandteile, Referenzen, Dienste und Prüfwerkzeuge. Die [Testanleitung](docs/TESTS.md) erklärt die Prüfungen zur Wiederherstellung und zur Offline-Ansicht.
