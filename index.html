@@ -231,7 +231,8 @@ tr.active-turn td{background:var(--pale)!important}
 
         <div class="card">
           <h2><span>Taktisches Raster (12×8)</span><span style="font-size:12px;color:var(--sub);font-weight:500">Ziehe Tokens per Maus — verdeckte Figuren bleiben für Spieler unsichtbar</span></h2>
-          <div class="grid-canvas-wrap"><canvas id="grid-canvas"></canvas></div>
+          <p id="moveHelp">Zum Bewegen ziehen oder das Spielfeld fokussieren und die aktive Figur mit den Pfeiltasten bewegen.</p>
+          <div class="grid-canvas-wrap"><canvas id="grid-canvas" aria-describedby="moveHelp"></canvas></div>
         </div>
       </div>
 
@@ -316,7 +317,7 @@ tr.active-turn td{background:var(--pale)!important}
 
         <div class="card">
           <h2><span>Gemeinsames Taktik-Raster (Live vom Host)</span></h2>
-          <div class="grid-canvas-wrap"><canvas id="p-grid-canvas"></canvas></div>
+          <div class="grid-canvas-wrap"><canvas id="p-grid-canvas" role="img" aria-label="Öffentliches Spielfeld · Positionen der sichtbaren Figuren"></canvas></div>
         </div>
       </div>
     </div>
@@ -778,7 +779,10 @@ tr.active-turn td{background:var(--pale)!important}
       ctx.font = "700 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText((f.name || "?").slice(0, 3).toUpperCase(), cx, cy);
+      const chars=Array.from((f.name||"?").trim().toUpperCase()).slice(0,3);
+      if(r<10)ctx.font="700 10px system-ui, sans-serif";
+      while(chars.length>1&&ctx.measureText(chars.join("")).width>r*1.5)chars.pop();
+      ctx.fillText(chars.join(""),cx,cy,r*1.55);
       ctx.restore();
     });
   }
@@ -816,8 +820,8 @@ tr.active-turn td{background:var(--pale)!important}
   });
 
   // ---- Dice Buttons ----
-  $("#h-dice-btns").innerHTML = DICE.map(d => '<button class="die-btn" data-h-die="' + d + '">W' + d + '</button>').join("");
-  $("#p-dice-btns").innerHTML = DICE.map(d => '<button class="die-btn" data-p-die="' + d + '">W' + d + '</button>').join("");
+  $("#h-dice-btns").innerHTML = DICE.map(d => '<button class="die-btn" data-h-die="' + d + '" title="Würfel mit '+d+' Seiten werfen" aria-label="W'+d+' · Würfel mit '+d+' Seiten werfen">W' + d + '</button>').join("");
+  $("#p-dice-btns").innerHTML = DICE.map(d => '<button class="die-btn" data-p-die="' + d + '" title="Würfel mit '+d+' Seiten anfragen" aria-label="W'+d+' · Würfel mit '+d+' Seiten anfragen">W' + d + '</button>').join("");
 
   document.querySelectorAll("[data-h-die]").forEach(b => b.onclick = () => {
     const sides = Number(b.dataset.hDie);
@@ -906,7 +910,12 @@ tr.active-turn td{background:var(--pale)!important}
       if(loaded&&Array.isArray(loaded.figures))hostState=loaded;
       bindTransport(hostState.room||"ARENA-2026");setRole("host")
     };
-    if(!navigator.locks)return enter();
+    if(!navigator.locks?.request){
+      if(!confirm("Dieser Browser kann eine zweite Spielleitung nicht verhindern. Bitte das Spiel nur in einem Tab leiten. Sind Sie die einzige Spielleitung in diesem Browserprofil?")){
+        setRole("player");return
+      }
+      return enter()
+    }
     await new Promise(resolve=>{
       navigator.locks.request("tabletop-arena-host",{ifAvailable:true},async lock=>{
         if(!lock){setRole("player");toast("Spielleitung ist im anderen Tab aktiv");resolve();return}
