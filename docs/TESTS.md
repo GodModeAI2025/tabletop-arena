@@ -75,3 +75,8 @@ Die Dateiprobe nutzt kurzlebige, begrenzte Postfächer mit öffentlichem Spielst
 ## Öffentliches Raster und Aktionen beim Raumwechsel zurücksetzen
 
 Der Spielertest verbindet zwei Tabs und prüft vor und nach einem Wechsel in einen leeren Raum die Pixel des Spielfelds, die Figurenliste, die Anzeige und die verfügbaren Würfelaktionen. Getrennte Eingaben lösen keinen Wurf aus. Nach erneutem Beitritt ist für die Initiative eine neue Auswahl nötig. Wurf und Initiative erreichen die Leitung jeweils einmal. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.
+
+## Lokaler Raum und Direktverbindung
+
+Der lokale Raum behält seine eigene Anzeige. Zwei getrennte Browserkontexte tauschen zweimal Angebot und Antwort ohne externe ICE-Server aus. Geprüft werden beide Anzeigen bei Antwort, Übernahme, Abbruch und erneutem Aufbau. Chromium muss den echten Nachrichtenkanal öffnen. In WebKit belegt diese Probe den Signalaustausch und den manuellen Abbruch, keine erfolgreiche Datenübertragung.
+Zusätzlich prüft der Test, dass der Gast nach dem Trennen nur das Angebot der Leitung beantworten kann und die Hilfe zu Schritt 2 führt.
