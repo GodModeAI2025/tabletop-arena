@@ -494,19 +494,102 @@ tr.active-turn td{background:var(--pale)!important}
 
   // ---- Transport (BroadcastChannel + WebRTC DataChannel) ----
   let bc = null, pc = null, dc = null;
+  // Kurzlebige Fächer pro teilnehmendem Fenster. Nur der öffentliche Drahtinhalt,
+  // niemals der lokale Spielstand. Beim Beitritt vorhandene Pakete werden übersprungen.
+  const localFile=location.protocol==="file:";
+  const wireId=()=>crypto.randomUUID?.()||uid()+uid();
+  let activeRoom="",prefix="",outbox="",sequence=0,lastSignal="",lastContact=0,waitingSince=0;
+  let outgoing=[],fileUnavailable=false;
+  const seenPackets=new Set(),offsets=new Map();
+  function clearOutbox(){
+    if(localFile&&outbox)try{localStorage.removeItem(outbox)}catch{}
+    outgoing=[]
+  }
+  window.addEventListener("pagehide",clearOutbox);
+  function disconnected(text){
+    playerState.connected=false;playerState.rttMs=null;
+    $("#p-conn-status").textContent=text;
+    $("#p-conn-status").className="pill warn";
+    $("#top-latency").textContent="Nicht verbunden";
+  }
+  function receiveLocal(raw,transport){
+    let msg;try{msg=JSON.parse(raw)}catch{return}
+    if(!msg||msg.room!==activeRoom||typeof msg.packet!=="string"||seenPackets.has(msg.packet))return;
+    if(msg.targetClientId&&msg.targetClientId!==playerState.clientId)return;
+    seenPackets.add(msg.packet);
+    if(seenPackets.size>512)seenPackets.delete(seenPackets.values().next().value);
+    handlePacket(raw,transport)
+  }
+  function readPackets(initial=false){
+    if(!localFile||!prefix)return;
+    try{
+      const latest=localStorage.getItem(prefix+"signal");
+      if(!initial&&latest===lastSignal)return;
+      lastSignal=latest;
+      const keys=[];
+      for(let i=0;i<localStorage.length;i++){
+        const key=localStorage.key(i);
+        if(key?.startsWith(prefix+"tab/")&&key!==outbox)keys.push(key)
+      }
+      for(const key of keys){
+        const raw=localStorage.getItem(key);
+        if(!raw||raw.length>1000000)continue;
+        let batch;try{batch=JSON.parse(raw)}catch{continue}
+        if(!Array.isArray(batch))continue;
+        for(const row of batch.slice(-32)){
+          if(!Number.isSafeInteger(row?.seq)||row.seq<=(offsets.get(key)||0))continue;
+          offsets.set(key,row.seq);
+          if(!initial&&Date.now()-row.at<8000)receiveLocal(row.data,"lokale Datei")
+        }
+        if(Date.now()-batch.at(-1)?.at>15000&&localStorage.getItem(key)===raw)localStorage.removeItem(key)
+      }
+    }catch{fileUnavailable=true}
+  }
+  if(localFile)setInterval(()=>{
+    if(outgoing.length&&Date.now()-outgoing.at(-1).at>8000)clearOutbox();
+    readPackets()
+  },240);
   function sendRaw(obj) {
-    const str = JSON.stringify(obj);
+    const str=JSON.stringify({...obj,packet:wireId(),room:activeRoom});
+    if(localFile&&outbox){
+      const now=Date.now();
+      outgoing=outgoing.filter(x=>now-x.at<8000).slice(-31);
+      outgoing.push({seq:++sequence,at:now,data:str});
+      let body=JSON.stringify(outgoing);
+      while(outgoing.length>1&&body.length>900000){outgoing.shift();body=JSON.stringify(outgoing)}
+      try{
+        localStorage.setItem(outbox,body);
+        localStorage.setItem(prefix+"signal",wireId());
+        fileUnavailable=false
+      }catch{fileUnavailable=true}
+    }
     if (bc) try { bc.postMessage(str); } catch (e) {}
     if (dc && dc.readyState === "open") try { dc.send(str); } catch (e) {}
   }
   function bindTransport(room) {
+    clearOutbox();
+    if(activeRoom&&room!==activeRoom){
+      if(dc?.readyState==="open")dc.close();
+      connectedClients.clear()
+    }
+    activeRoom=room;
+    prefix="spieltisch-arena:live:"+JSON.stringify([location.pathname,room])+":";
+    outbox=prefix+"tab/"+wireId();
+    offsets.clear();seenPackets.clear();
+    readPackets(true);
+    playerState.clientId=wireId();playerState.view=null;
+    $("#p-ini-body").replaceChildren();$("#p-log").replaceChildren();
+    $("#p-last-roll-num").textContent="—";
+    $("#p-last-roll-detail").textContent="Noch kein Wurf in dieser Verbindung.";
+    $("#p-figure").replaceChildren(new Option("— Figur wählen —",""));updateInitiative();
+    disconnected("Nicht verbunden");
     if (bc) bc.close();
     $("#top-room").textContent = room;
     $("#net-room").value = room;
     $("#p-room").value = room;
     if ("BroadcastChannel" in window) {
       bc = new BroadcastChannel("spieltisch_arena_" + room);
-      bc.onmessage = e => handlePacket(e.data, "BroadcastChannel");
+      bc.onmessage = e => receiveLocal(e.data, "BroadcastChannel");
     }
   }
 
@@ -560,7 +643,7 @@ tr.active-turn td{background:var(--pale)!important}
           lastSeen: Date.now(),
           transport: transport
         });
-        broadcastPublicView();
+        sendRaw({type:"STATE_VIEW",targetClientId:msg.clientId,payload:buildPublicView()});
         renderHost();
       } else if (msg.type === "PONG") {
         const c = connectedClients.get(msg.clientId);
@@ -606,6 +689,8 @@ tr.active-turn td{background:var(--pale)!important}
       // Player mode
       if(!msg)return;
       if (msg.type === "PING") {
+        if(playerState.connected)lastContact=Date.now();
+        else if(waitingSince)playerHello();
         sendRaw({ type: "PONG", clientId: playerState.clientId, sentAt: msg.sentAt });
       } else if (msg.type === "RTT_INFO" && msg.targetClientId === playerState.clientId) {
         playerState.rttMs = msg.rttMs;
@@ -613,6 +698,12 @@ tr.active-turn td{background:var(--pale)!important}
       } else if (msg.type === "STATE_VIEW") {
         const v=msg.payload;
         if(!v||!Array.isArray(v.publicLog)||!v.publicLog.every(l=>typeof l?.text==="string")||!validFigures(v.publicFigures)||!Number.isInteger(v.round)||v.round<1)return;
+        if(msg.targetClientId&&msg.targetClientId!==playerState.clientId)return;
+        if(!playerState.connected&&!msg.targetClientId&&transport!=="WebRTC"){
+          if(waitingSince)playerHello();
+          return
+        }
+        lastContact=Date.now();waitingSince=0;
         playerState.connected = true;
         playerState.view={
           room:v.room,round:v.round,turnIndex:v.turnIndex,activeFigureId:v.activeFigureId,
@@ -638,6 +729,9 @@ tr.active-turn td{background:var(--pale)!important}
       let removed = false;
       connectedClients.forEach((v, k) => { if (v.lastSeen < cutoff) { connectedClients.delete(k); removed = true; } });
       if (removed) renderHostPeers();
+    }else if(waitingSince&&Date.now()-waitingSince>4000||playerState.connected&&Date.now()-lastContact>12500){
+      waitingSince=0;
+      disconnected(fileUnavailable?"Kein Kontakt. Lokaler Speicher nicht verfügbar.":"Keine Antwort der Spielleitung. Raum prüfen und erneut verbinden.")
     }
   }, 2500);
 
@@ -854,6 +948,11 @@ tr.active-turn td{background:var(--pale)!important}
   $("#p-roll-ini").onclick = () => sendPlayerRoll("init", 20);
 
   function playerHello() {
+    if(role!=="player")return;
+    if(!playerState.connected){
+      waitingSince=Date.now();
+      disconnected("Anfrage läuft. Warte auf die Spielleitung …")
+    }
     sendRaw({
       type: "HELLO",
       clientId: playerState.clientId,
@@ -876,6 +975,7 @@ tr.active-turn td{background:var(--pale)!important}
 
   // ---- Role switching ----
   function setRole(r) {
+    if(r==="player"&&role==="host"){connectedClients.clear();bindTransport(activeRoom)}
     role = r;
     $("#rtc-offer").disabled=r!=="host";
     $("#rtc-answer").disabled=r==="host";
@@ -967,10 +1067,10 @@ tr.active-turn td{background:var(--pale)!important}
   $("#btn-net").onclick = () => $("#dlg-net").showModal();
   $("#btn-io").onclick = () => $("#dlg-io").showModal();
   $("#net-apply-room").onclick = () => {
-    hostState.room = $("#net-room").value.trim() || "ARENA-2026";
-    bindTransport(hostState.room);
-    if (role === "host") broadcastPublicView(); else playerHello();
-    toast("Raum gewechselt: " + hostState.room);
+    const room=$("#net-room").value.trim()||"ARENA-2026";
+    bindTransport(room);
+    if(role==="host"){hostState.room=room;broadcastPublicView()}else playerHello();
+    toast("Raum gewechselt: "+room);
   };
   function bindDC(ch) {
     dc = ch;
