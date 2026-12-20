@@ -12,6 +12,8 @@ Die Rollenwahl benennt die Spielleitung und den Zugang zum Mitspielen.
 
 Die Spielleitung teilt für sichtbare Spielerfiguren den Namen und das Ergebnis der Initiative. Der geheime Bonus bleibt im lokalen Protokoll. Ein Zweitfenster prüft die Anzeige nach einem Raumwechsel.
 
+Das Spielfeld zeigt passende Kurzzeichen und einen Hinweis zur Bewegung per Pfeiltasten. Die Würfel erklären die Seitenzahl und die Anfrage an die Spielleitung. Ohne Web Locks ist vor einer Spielleitung eine ausdrückliche Bestätigung nötig.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.

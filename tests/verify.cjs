@@ -56,6 +56,17 @@ async function main(engine){
   await visitor.context().close();await leader.context().close()
  }
  const p=await page(),click=s=>p.locator(s).click(),fill=(s,v)=>p.locator(s).fill(v),val=s=>p.inputValue(s),txt=s=>p.locator(s).textContent()
+ assert.match(await p.locator('[data-p-die="20"]').getAttribute('title'),/20 Seiten anfragen/)
+ const single=await page()
+ await single.addInitScript(()=>Object.defineProperty(navigator,'locks',{value:undefined}))
+ single.removeAllListeners('dialog')
+ let warned=0
+ single.on('dialog',d=>{assert.match(d.message(),/zweite Spielleitung/);if(warned++)d.accept();else d.dismiss()})
+ await single.reload();await single.waitForSelector('#view-player')
+ await single.click('#mode-host');await single.waitForSelector('#grid-canvas')
+ assert.equal(warned,2)
+ assert.match(await single.innerText('#moveHelp'),/Pfeiltasten/)
+ await single.context().close()
  assert.equal(await txt('#mode-player'),'Mitspielen')
  assert.equal(await txt('#mode-host'),'Spielleitung')
  for(const width of [320,390,768,1280]){
