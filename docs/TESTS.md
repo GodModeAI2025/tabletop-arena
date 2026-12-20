@@ -71,3 +71,7 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 ## Lokale Spielrunde auch bei getrennten Tabkanälen verbinden
 
 Die Dateiprobe nutzt kurzlebige, begrenzte Postfächer mit öffentlichem Spielstand und Spieleranfragen. Geprüft sind Host und Spieler, eigene Raumwahl, erneuter Beitritt, genau ein Wurf pro Aktion und der öffentliche Export. Ein gemeinsam zugänglicher Browserspeicher ist für diesen Ersatzweg erforderlich. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.
+
+## Öffentliches Raster und Aktionen beim Raumwechsel zurücksetzen
+
+Der Spielertest verbindet zwei Tabs und prüft vor und nach einem Wechsel in einen leeren Raum die Pixel des Spielfelds, die Figurenliste, die Anzeige und die verfügbaren Würfelaktionen. Getrennte Eingaben lösen keinen Wurf aus. Nach erneutem Beitritt ist für die Initiative eine neue Auswahl nötig. Wurf und Initiative erreichen die Leitung jeweils einmal. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.

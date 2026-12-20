@@ -174,7 +174,15 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 tr.active-turn td{background:var(--pale)!important}
       .active-turn .ini-val,table td:nth-child(6),table td:nth-child(6) strong,.brand.pill{color:var(--ink)!important}
       td .brand.pill{background:var(--pale)!important}
-  </style>
+      .pill.offline{background:var(--bg);color:var(--sub);border:1px solid var(--edge)}
+    #p-roll-ini{transition:transform .15s}
+    #p-roll-ini:disabled,#p-dice-btns button:disabled{
+      background:var(--bg)!important;color:var(--sub)!important;border-color:var(--edge)!important;
+      box-shadow:none;cursor:not-allowed
+    }
+    #p-help{color:var(--sub);font-size:14px;line-height:1.45;margin:8px 0}
+    #p-grid-wrap[hidden]{display:none}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -276,7 +284,7 @@ tr.active-turn td{background:var(--pale)!important}
         </label>
         <small>Die Auswahl ist freiwillig. Mehrere Spieler können dieselbe Figur steuern. Sprecht euch vor der Initiative ab.</small>
         <button class="btn primary" id="p-connect">Mit der Spielleitung verbinden</button>
-        <span class="pill warn" id="p-conn-status">Nicht verbunden</span>
+        <span class="pill offline" role="status" id="p-conn-status">Nicht verbunden</span>
       </div>
     </div>
 
@@ -292,12 +300,13 @@ tr.active-turn td{background:var(--pale)!important}
         </div>
 
         <div class="card">
-          <h2><span>Würfel-Anfrage an Host senden</span><button class="btn primary" id="p-roll-ini" disabled title="Zuerst eine Figur wählen">Initiative anfragen</button></h2>
+          <h2><span>Würfel-Anfrage an Host senden</span><button class="btn primary" id="p-roll-ini" aria-describedby="p-help" disabled title="Zuerst eine Figur wählen">Initiative anfragen</button></h2>
           <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
             <label style="font-size:12.5px">Anzahl <input type="number" id="p-die-cnt" value="1" min="1" max="10" style="width:62px"></label>
             <label style="font-size:12.5px">Bonus <input type="number" id="p-die-mod" value="0" style="width:66px"></label>
           </div>
           <div class="dice-row" id="p-dice-btns"></div>
+          <p id="p-help">Zum Würfeln zuerst mit der Spielleitung verbinden.</p>
         </div>
 
         <div class="card">
@@ -316,8 +325,9 @@ tr.active-turn td{background:var(--pale)!important}
         </div>
 
         <div class="card">
-          <h2><span>Gemeinsames Taktik-Raster (Live vom Host)</span></h2>
-          <div class="grid-canvas-wrap"><canvas id="p-grid-canvas" role="img" aria-label="Öffentliches Spielfeld · Positionen der sichtbaren Figuren"></canvas></div>
+          <h2><span>Gemeinsames Taktikfeld</span></h2>
+          <p id="p-no-grid">Noch kein Spielstand aus diesem Raum.</p>
+          <div class="grid-canvas-wrap" id="p-grid-wrap" hidden><canvas id="p-grid-canvas" role="img" aria-label="Öffentliches Spielfeld · Positionen der sichtbaren Figuren"></canvas></div>
         </div>
       </div>
     </div>
@@ -507,10 +517,23 @@ tr.active-turn td{background:var(--pale)!important}
   }
   window.addEventListener("pagehide",clearOutbox);
   function disconnected(text){
-    playerState.connected=false;playerState.rttMs=null;
+    playerState.connected=false;playerState.rttMs=null;playerState.view=null;
+    $("#p-ini-body").replaceChildren();$("#p-log").replaceChildren();
+    $("#p-round").textContent="—";
+    $("#p-last-roll-num").textContent="—";
+    $("#p-last-roll-detail").textContent="Noch kein Wurf in dieser Verbindung.";
+    $("#p-figure").replaceChildren(new Option("— Keine Figur verfügbar —",""));
+    const canvas=$("#p-grid-canvas");
+    canvas.width=canvas.width;
+    $("#p-grid-wrap").hidden=true;
+    $("#p-no-grid").hidden=false;
     $("#p-conn-status").textContent=text;
-    $("#p-conn-status").className="pill warn";
-    $("#top-latency").textContent="Nicht verbunden";
+    $("#p-conn-status").className="pill offline";
+    if(role==="player"){
+      $("#top-latency").textContent="Nicht verbunden";
+      $("#top-latency").className="pill offline"
+    }
+    updateInitiative()
   }
   function receiveLocal(raw,transport){
     let msg;try{msg=JSON.parse(raw)}catch{return}
@@ -569,7 +592,7 @@ tr.active-turn td{background:var(--pale)!important}
   function bindTransport(room) {
     clearOutbox();
     if(activeRoom&&room!==activeRoom){
-      if(dc?.readyState==="open")dc.close();
+      if(pc)$("#rtcDisconnect").click();
       connectedClients.clear()
     }
     activeRoom=room;
@@ -577,11 +600,7 @@ tr.active-turn td{background:var(--pale)!important}
     outbox=prefix+"tab/"+wireId();
     offsets.clear();seenPackets.clear();
     readPackets(true);
-    playerState.clientId=wireId();playerState.view=null;
-    $("#p-ini-body").replaceChildren();$("#p-log").replaceChildren();
-    $("#p-last-roll-num").textContent="—";
-    $("#p-last-roll-detail").textContent="Noch kein Wurf in dieser Verbindung.";
-    $("#p-figure").replaceChildren(new Option("— Figur wählen —",""));updateInitiative();
+    playerState.clientId=wireId();waitingSince=0;lastContact=0;
     disconnected("Nicht verbunden");
     if (bc) bc.close();
     $("#top-room").textContent = room;
@@ -692,7 +711,7 @@ tr.active-turn td{background:var(--pale)!important}
         if(playerState.connected)lastContact=Date.now();
         else if(waitingSince)playerHello();
         sendRaw({ type: "PONG", clientId: playerState.clientId, sentAt: msg.sentAt });
-      } else if (msg.type === "RTT_INFO" && msg.targetClientId === playerState.clientId) {
+      } else if (playerState.connected && msg.type === "RTT_INFO" && msg.targetClientId === playerState.clientId) {
         playerState.rttMs = msg.rttMs;
         $("#top-latency").textContent = "Latenz: " + msg.rttMs + " ms";
       } else if (msg.type === "STATE_VIEW") {
@@ -712,8 +731,10 @@ tr.active-turn td{background:var(--pale)!important}
         };
         $("#p-conn-status").textContent = "Verbunden mit Host (" + transport + ")";
         $("#p-conn-status").className = "pill live";
+        $("#top-latency").className="pill live";
+        if(playerState.rttMs==null)$("#top-latency").textContent="Verbunden · Latenz wird gemessen";
         renderPlayer();
-      } else if (msg.type === "ROLL_RESULT" && msg.targetClientId === playerState.clientId) {
+      } else if (playerState.connected && msg.type === "ROLL_RESULT" && msg.targetClientId === playerState.clientId) {
         $("#p-last-roll-num").textContent = String(msg.total);
         $("#p-last-roll-detail").textContent = msg.text;
         toast("Host-Ergebnis: " + msg.total);
@@ -834,6 +855,8 @@ tr.active-turn td{background:var(--pale)!important}
       '<div class="log-item"><div class="log-meta"><span>Host-Bestätigt</span><span>' + new Date(l.ts).toLocaleTimeString("de-DE") + '</span></div><div>' + esc(l.publicText || l.text) + '</div></div>'
     ).join("");
 
+    $("#p-no-grid").hidden=true;
+    $("#p-grid-wrap").hidden=false;
     drawGrid($("#p-grid-canvas"), v.publicFigures, false);
   }
 
@@ -968,8 +991,13 @@ tr.active-turn td{background:var(--pale)!important}
   function updateInitiative(){
     const fig=$("#p-figure").selectedOptions[0];
     const button=$("#p-roll-ini");
-    button.disabled=!fig?.value;
-    button.title=fig?.value?"Initiative für "+fig.textContent+" anfragen":"Zuerst eine Figur wählen"
+    const ready=!!(playerState.connected&&playerState.view);
+    $("#p-figure").disabled=!ready;
+    button.disabled=!ready||!fig?.value;
+    button.title=!ready?"Zuerst verbinden":fig?.value?"Initiative für "+fig.textContent+" anfragen":"Zuerst eine Figur wählen";
+    $("#p-help").textContent=!ready?"Zum Würfeln zuerst mit der Spielleitung verbinden.":fig?.value?
+      "Die Spielleitung entscheidet über jede Anfrage.":"Würfeln ist möglich. Für Initiative zuerst eine eigene Figur wählen.";
+    for(const input of document.querySelectorAll("[data-p-die],#p-die-cnt,#p-die-mod"))input.disabled=!ready
   }
   $("#p-figure").onchange = ()=>{updateInitiative();playerHello()};
 
@@ -994,7 +1022,7 @@ tr.active-turn td{background:var(--pale)!important}
     $("#view-host").style.display = r === "host" ? "" : "none";
     $("#view-player").style.display = r === "player" ? "" : "none";
     if (r === "host") {
-      $("#top-latency").textContent = "Host aktiv";
+      $("#top-latency").className="pill live";$("#top-latency").textContent = "Host aktiv";
       renderHost();
       broadcastPublicView();
     } else {
@@ -1078,8 +1106,8 @@ tr.active-turn td{background:var(--pale)!important}
       $("#net-status").textContent = "Direktverbindung aktiv";
       if (role === "host") broadcastPublicView(); else playerHello();
     };
-    dc.onmessage = e => handlePacket(e.data, "WebRTC");
-    dc.onclose=()=>{if(dc!==ch)return;playerState.connected=false;$("#p-conn-status").textContent="WebRTC getrennt";$("#top-latency").textContent="Verbindung beendet"};
+    dc.onmessage = e => {if(dc===ch)handlePacket(e.data, "WebRTC")};
+    dc.onclose=()=>{if(dc===ch&&role==="player")disconnected("WebRTC getrennt")};
   }
     // The local room and the remote WebRTC channel have separate status indicators.
     {
@@ -1104,7 +1132,7 @@ tr.active-turn td{background:var(--pale)!important}
         disconnect.disabled=true;
         const pill=field("p2pStatus")||field("peerStatus");
         if(pill){pill.hidden=true;pill.classList.add("hidden")}
-        if(old){field("net-status").textContent="Direktverbindung beendet";playerState.connected=false;field("p-conn-status").textContent="WebRTC getrennt";field("top-latency").textContent="WebRTC beendet"}
+        if(old){field("net-status").textContent="Direktverbindung beendet";if(role==="player")disconnected("WebRTC getrennt")}
       }
       function attachChannel(peer,channel,guest){
         if(peer!==pc||channel.label!=="spieltisch"){channel.close();return}
