@@ -2,6 +2,8 @@
 
 Die Spielleitung würfelt für Teilnehmer. Die letzten 2048 Anfragen werden dedupliziert. Exportiert wird die öffentliche Ansicht ohne SL-Werte. Die lokale Host-Sitzung bleibt vertraulich zu behandeln. Kein Schutz vor veränderten Hosts.
 
+[Jetzt spielen](https://godmodeai2025.github.io/tabletop-arena/) · [**Spielszene als GIF** · 3,8 s](bilder/spiel.gif) · [Vorher und nachher](PROMPT.md#bildvergleich) · [Steuerung](PROMPT.md#bedienung) · [Architektur](docs/ARCHITEKTUR.md)
+
 ## Bedienung
 
 Die Leitung öffnet den Tisch und koordiniert die Figurenwahl mit den Spielern. Die Initiative verwendet die gewählte Figur. Die lokale Exklusivität des Host-Tabs setzt Web Locks voraus. Die JSON-Datei für Teilnehmer ersetzt keine private Sicherung. Nur „Nachrichtenkanal offen“ bestätigt eine aufgebaute Direktverbindung. Für ein neues Angebot zuerst die alte Verbindung beenden. Im lokalen Chromium-Test werden die Daten manuell ohne externen STUN-Server ausgetauscht. Die Bedienung mit Tastatur und kleinen Bildschirmen wird durch angepasste Beschriftungen und Rückmeldungen unterstützt.

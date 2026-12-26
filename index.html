@@ -74,7 +74,8 @@ tr.hidden-row{background:var(--pale)}
 .log-item.secret{border-color:#f0c4d2;background:var(--error-bg)}
 .log-meta{font-size:11px;color:var(--sub);display:flex;justify-content:space-between}
 .grid-canvas-wrap{border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:#fcfcfe}
-#grid-canvas,#p-grid-canvas{width:100%;height:340px;display:block}
+#grid-canvas{touch-action:none;cursor:grab}#grid-canvas:active{cursor:grabbing}
+#grid-canvas,#p-grid-canvas{width:100%;height:auto;aspect-ratio:3/2;min-height:224px;max-height:510px;display:block}
 .hero-roll{background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .hero-roll .big-num{font-size:38px;font-weight:800;font-family:var(--mono);line-height:1}
 .peer-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--edge);border-radius:9px;margin-bottom:7px;font-size:13px;background:var(--bg)}
@@ -398,6 +399,43 @@ tr.active-turn td{background:var(--pale)!important}
  #sourceInfo{--src-paper:#191c20;--src-ink:#f6f7fa;--src-soft:#282d32;--src-minor:#c5cbd0;--src-line:#45494f;--src-link:#89c6ff;color-scheme:dark}
 }
 @media print{#sourceInfo,#sourceInfo::backdrop,#sourceOpen,.sourceFoot{display:none!important}}
+#moveHelp{font-size:14px;color:var(--sub);line-height:1.45;margin:0 0 10px}
+.grid-tools,.grid-tools div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.grid-tools{flex-wrap:nowrap;justify-content:space-between;margin-bottom:10px}
+.grid-tools div{flex:none}
+@media(max-width:620px){.grid-tools{align-items:flex-start;flex-direction:column}}
+.topbar{position:static}
+.grid-tools button{font-size:21px;padding:0;width:44px;height:44px}
+.grid-tools button:active,.die-btn:active{background:var(--brand);color:var(--surface);transform:translateY(1px)}
+#gridStatus{font-size:14px;font-weight:700;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grid-canvas-wrap:focus-within{outline:3px solid var(--brand);outline-offset:3px}
+#grid-canvas{outline:0}
+.grid-host .card h2{flex-wrap:wrap}
+.order{container-type:inline-size}
+.order table{min-width:0}
+.order td strong{overflow-wrap:anywhere}
+.order [data-hp]{min-width:32px;min-height:32px}
+@media(pointer:coarse){.order [data-hp]{min-width:44px;min-height:44px}}
+@container(max-width:900px){
+  .order thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .order table,.order tbody{display:block;width:100%}
+  .order tr{display:grid;grid-template-columns:30px minmax(0,1fr) max-content max-content;gap:4px 8px;padding:8px 4px;align-items:center;border-bottom:1px solid var(--edge)}
+  .order td{padding:0;border:0;min-width:0}
+  .order td:nth-child(3){font-size:12px}
+  .order td:nth-child(5){grid-column:2}
+  .order td:nth-child(5) input{width:100%!important}
+  .order td:nth-child(7){display:flex;gap:5px;flex-wrap:wrap}
+}
+@container(max-width:555px){
+  .order tr{grid-template-columns:30px minmax(106px,1fr) minmax(0,1fr);row-gap:7px}
+  .order td:nth-child(2){grid-column:2/-1}
+  .order td:nth-child(3){grid-row:3;grid-column:1/3}
+  .order td:nth-child(4){grid-column:1/3}
+  .order td:nth-child(5){grid-column:3}
+  .order td:nth-child(6){grid-column:3}
+  .order td:nth-child(7){grid-column:1/-1}
+  .order td:nth-child(7) button{flex:1}
+}
 </style>
 </head>
 <body>
@@ -406,7 +444,7 @@ tr.active-turn td{background:var(--pale)!important}
     <div class="brand-mark" aria-hidden="true">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/><circle cx="12" cy="12" r="2.5"/></svg>
     </div>
-    <div>SpielTisch Arena<small class="feature-note">Verdeckte Figuren im Raster</small></div>
+    <div>SpielTisch Arena<small class="feature-note">Figuren und Würfel</small></div>
     <button type="button" class="check-browser" id="testBrowser" aria-haspopup="dialog" aria-controls="browserCheck" hidden>
       <svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="14" rx="3"/><path d="M5.5 11H8l2-4 3.3 7 2.1-4H18M8 21h8m-4-3v3"/></svg><span>Browser testen</span>
     </button>
@@ -423,7 +461,7 @@ tr.active-turn td{background:var(--pale)!important}
     </a>
   </div>
 
-  <div class="role-switch" role="tablist">
+  <div class="role-switch" role="group" aria-label="Rolle am Spieltisch">
     <button id="mode-host" class="active">Spielleitung</button>
     <button id="mode-player">Mitspielen</button>
   </div>
@@ -443,14 +481,15 @@ tr.active-turn td{background:var(--pale)!important}
       <div>
         <div class="card">
           <h2>
-            <span>Initiative-Tabelle · Runde <span id="h-round">1</span></span>
+            <span>Zugfolge · Runde <span id="h-round">1</span></span>
             <span style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn sm" id="toGrid">Zum Spielfeld ↓</button>
               <button class="btn sm" id="h-roll-all-npc">Initiative für Gegner und Nebenfiguren würfeln</button>
               <button class="btn sm primary" id="h-next-turn">Nächster Zug →</button>
               <button class="btn sm" id="h-new-round">Neue Runde</button>
             </span>
           </h2>
-          <div style="overflow-x:auto">
+          <div class="order" style="overflow-x:auto">
             <table>
               <thead>
                 <tr><th>Ini</th><th>Figur</th><th>Typ</th><th>LP</th><th>Status</th><th>SL-Geheim</th><th>Aktionen</th></tr>
@@ -459,17 +498,26 @@ tr.active-turn td{background:var(--pale)!important}
             </table>
           </div>
           <div class="figure-create" style="display:grid;grid-template-columns:1.3fr .8fr .7fr .7fr auto;gap:8px;margin-top:12px">
-            <input type="text" id="new-fig-name" placeholder="Neue Figur (z. B. Kobra, Wache)">
+            <input type="text" id="new-fig-name" aria-label="Neue Figur" placeholder="Neue Figur (z. B. Kobra, Wache)">
             <select id="new-fig-type" aria-label="Figurentyp"><option value="player">Spieler</option><option value="npc">NSC</option><option value="enemy">Gegner</option></select>
-            <input type="number" id="new-fig-hp" value="20" placeholder="LP">
-            <input type="number" id="new-fig-bonus" value="2" placeholder="Geheim-Bonus">
+            <input type="number" id="new-fig-hp" aria-label="Lebenspunkte" value="20" placeholder="LP">
+            <input type="number" id="new-fig-bonus" aria-label="Geheimer Initiativebonus" value="2" placeholder="Geheim-Bonus">
             <button class="btn primary" id="h-add-fig">+ Figur</button>
           </div>
         </div>
 
         <div class="card">
-          <h2><span>Taktisches Raster (12×8)</span><span style="font-size:12px;color:var(--sub);font-weight:500">Ziehe Tokens per Maus — verdeckte Figuren bleiben für Spieler unsichtbar</span></h2>
-          <p id="moveHelp">Zum Bewegen ziehen oder das Spielfeld fokussieren und die aktive Figur mit den Pfeiltasten bewegen.</p>
+          <h2><span>Spielfeld · 12 × 8</span><button class="btn sm" id="backTable">Zur Zugfolge ↑</button></h2>
+          <p id="moveHelp">Figur ziehen und im Zielfeld loslassen. Außerhalb oder mit Esc brichst du ab. Die Pfeiltasten bewegen die Figur im goldenen Ring, sobald das Spielfeld den Fokus hat. Gestrichelte Figuren sieht nur die Spielleitung.</p>
+          <div class="grid-tools">
+            <output id="gridStatus" aria-live="polite"></output>
+            <div role="group" aria-label="Aktive Figur um ein Feld bewegen">
+              <button class="btn" data-step="ArrowLeft" aria-label="Nach links">←</button>
+              <button class="btn" data-step="ArrowUp" aria-label="Nach oben">↑</button>
+              <button class="btn" data-step="ArrowDown" aria-label="Nach unten">↓</button>
+              <button class="btn" data-step="ArrowRight" aria-label="Nach rechts">→</button>
+            </div>
+          </div>
           <div class="grid-canvas-wrap"><canvas id="grid-canvas" aria-describedby="moveHelp"></canvas></div>
         </div>
       </div>
@@ -482,7 +530,7 @@ tr.active-turn td{background:var(--pale)!important}
         </div>
 
         <div class="card">
-          <h2><span>Autoritativer SL-Würfler</span><span class="pill secret">CSPRNG</span></h2>
+          <h2><span>Würfel der Spielleitung</span><span class="pill secret">Zufallswurf</span></h2>
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
             <label style="font-size:12.5px">Anzahl <input type="number" id="h-die-cnt" value="1" min="1" max="10" style="width:62px"></label>
             <label style="font-size:12.5px">Mod <input type="number" id="h-die-mod" value="0" style="width:66px"></label>
@@ -492,7 +540,7 @@ tr.active-turn td{background:var(--pale)!important}
         </div>
 
         <div class="card">
-          <h2><span>Host-Protokoll (inkl. Geheimwürfe)</span><button class="btn sm" id="h-clear-log">Wurfprotokoll leeren</button></h2>
+          <h2><span>Würfe der Spielleitung (auch geheime)</span><button class="btn sm" id="h-clear-log">Wurfprotokoll leeren</button></h2>
           <div class="log-list" id="h-log"></div>
         </div>
       </div>
@@ -1061,7 +1109,7 @@ tr.active-turn td{background:var(--pale)!important}
         '<td style="font-size:12px;color:var(--error)">Bonus +' + (f.secretIniBonus || 0) + (f.hidden ? ' · <strong>Verdeckt</strong>' : '') + '</td>' +
         '<td style="white-space:nowrap">' +
           '<button class="btn sm" aria-label="'+(f.hidden?"Aufdecken":"Verdecken")+' · '+esc(f.name)+'" data-toggle-hide="' + esc(f.id) + '">' + (f.hidden ? "Aufdecken" : "Verdecken") + '</button> ' +
-          '<button class="btn sm danger" data-del-fig="' + esc(f.id) + '">Figur „'+esc(f.name)+'“ löschen</button>' +
+          '<button class="btn sm danger" data-del-fig="' + esc(f.id) + '" aria-label="Figur „'+esc(f.name)+'“ löschen">Löschen</button>' +
         '</td></tr>';
     }).join("");
 
@@ -1143,76 +1191,150 @@ tr.active-turn td{background:var(--pale)!important}
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    const dpr = Math.min(3,window.devicePixelRatio||1);
+    const width=Math.round(rect.width*dpr),height=Math.round(rect.height*dpr);
+    if(canvas.width!==width)canvas.width=width;
+    if(canvas.height!==height)canvas.height=height;
     const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(width/rect.width,0,0,height/rect.height,0,0);
     const cw = rect.width / COLS, ch = rect.height / ROWS;
-
-    ctx.fillStyle = "#fcfcfe";
-    ctx.fillRect(0, 0, rect.width, rect.height);
-    ctx.strokeStyle = "#e5e3eb";
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x * cw, 0); ctx.lineTo(x * cw, rect.height); ctx.stroke(); }
-    for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * ch); ctx.lineTo(rect.width, y * ch); ctx.stroke(); }
-
-    (figures || []).forEach(f => {
-      if (f.hidden && !showHidden) return;
-      const cx = (f.gx + 0.5) * cw, cy = (f.gy + 0.5) * ch;
-      const r = Math.min(cw, ch) * 0.36;
+    const unit=Math.min(cw,ch);
+    const active=showHidden?getSortedFigures()[hostState.turnIndex]:null;
+    const activeId=showHidden?active?.id:playerState.view?.activeFigureId;
+    const moving=showHidden&&drag&&figures.includes(drag.f)?drag:null;
+    if(showHidden){
+      const label=(x,y)=>String.fromCharCode(65+x)+(y+1);
+      const text=moving?label(moving.f.gx,moving.f.gy)+" → "+(moving.at?label(moving.at.x,moving.at.y):"Abbrechen")+" · "+moving.f.name:
+        active?"Am Zug · "+label(active.gx,active.gy)+" · "+active.name:"Keine Figur am Zug";
+      if($("#gridStatus").textContent!==text)$("#gridStatus").textContent=text;
+      for(const button of steps)button.disabled=!active||!!moving
+    }
+    const surface=ctx.createRadialGradient(rect.width*.48,rect.height*.42,0,rect.width*.48,rect.height*.42,rect.width*.8);
+    surface.addColorStop(0,"#29445a");
+    surface.addColorStop(1,"#101426");
+    ctx.fillStyle=surface;
+    ctx.fillRect(0,0,rect.width,rect.height);
+    ctx.font="600 11px system-ui";
+    ctx.textBaseline="top";
+    ctx.textAlign="left";
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+      ctx.fillStyle=(x+y)%2?"#9ac7d90c":"#090c2822";
+      ctx.fillRect(x*cw,y*ch,cw,ch);
+      ctx.strokeStyle="#b9ebff27";ctx.lineWidth=1;
+      ctx.strokeRect(x*cw+.5,y*ch+.5,cw-1,ch-1);
+      ctx.fillStyle="#bbe8ed";
+      if(y===0||x===0)ctx.fillText(String.fromCharCode(65+x)+(y+1),x*cw+3,y*ch+3);
+    }
+    const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)};
+    ctx.strokeStyle="#c6f3ff39";
+    for(const r of [unit*.78,unit*.94]){circle(rect.width/2,rect.height/2,r);ctx.stroke()}
+    if(moving?.at){
+      const {x,y}=moving.at;
       ctx.save();
-      if (f.hidden) ctx.globalAlpha = 0.55;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = f.color || "#613bd6";
+      ctx.fillStyle="#58ddbd35";ctx.fillRect(x*cw,y*ch,cw,ch);
+      ctx.strokeStyle="#a5ffe9";ctx.lineWidth=2;ctx.strokeRect(x*cw+2,y*ch+2,cw-4,ch-4);
+      ctx.setLineDash([5,4]);ctx.beginPath();
+      ctx.moveTo((moving.f.gx+.5)*cw,(moving.f.gy+.5)*ch);
+      ctx.lineTo((x+.5)*cw,(y+.5)*ch);ctx.stroke();ctx.restore()
+    }
+    const pieces=moving?[...figures.filter(f=>f!==moving.f),moving.f]:figures;
+    pieces.forEach(f => {
+      if (f.hidden && !showHidden) return;
+      const at=moving?.f===f?moving.at:null;
+      const cx = ((at?.x??f.gx) + 0.5) * cw, cy = ((at?.y??f.gy) + 0.5) * ch;
+      const r=unit*(at ? .41 : .36);
+      ctx.save();
+      if(f.id===activeId){
+        circle(cx,cy,unit*.45);
+        ctx.strokeStyle="#ffcc65";ctx.lineWidth=2;ctx.shadowColor="#ffba45";ctx.shadowBlur=8*dpr;ctx.stroke()
+      }
+      circle(cx,cy,r);
+      ctx.shadowColor="#05071ba8";ctx.shadowOffsetY=3*dpr;ctx.shadowBlur=5*dpr;
+      ctx.fillStyle="#433989";
+      if(f.color)ctx.fillStyle=f.color;
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = "#ffffff";
+      ctx.shadowBlur=ctx.shadowOffsetY=0;
+      const enamel=ctx.createLinearGradient(0,cy-r,0,cy+r);
+      enamel.addColorStop(0,"#ffffff65");enamel.addColorStop(.31,"#080a2725");enamel.addColorStop(1,"#00031a80");
+      ctx.fillStyle=enamel;ctx.fill();
+      ctx.lineWidth=Math.max(1.5,r*.1);ctx.strokeStyle="#f1fbff";
+      if(f.hidden)ctx.setLineDash([3,3]);
       ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.fillStyle="#ffffff";
+      ctx.shadowColor="#0b0c1e";ctx.shadowBlur=3*dpr;
+      ctx.font="800 "+Math.max(10,Math.round(r*.79))+"px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const chars=Array.from((f.name||"?").trim().toUpperCase()).slice(0,3);
-      if(r<10)ctx.font="700 10px system-ui, sans-serif";
       while(chars.length>1&&ctx.measureText(chars.join("")).width>r*1.5)chars.pop();
       ctx.fillText(chars.join(""),cx,cy,r*1.55);
       ctx.restore();
     });
   }
 
-  // Host canvas token dragging
-  let dragFig = null,dragStart;
+  // Während des Ziehens bleibt die Vorschau lokal. Andere Aktionen dürfen sie nicht mitspeichern.
   const hCanvas = $("#grid-canvas");
-  hCanvas.tabIndex=0;hCanvas.style.touchAction="none";
+  let drag = null;
+  const arrows = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]};
+  function moveFigure(f,x,y) {
+    if(role!=="host"||!f||!hostState.figures.includes(f)||x<0||y<0||x>=COLS||y>=ROWS)return;
+    if(f.gx===x&&f.gy===y)return;
+    f.gx=x;f.gy=y;
+    saveHostState();broadcastPublicView()
+  }
+  function stepFigure(key) {
+    const f=getSortedFigures()[hostState.turnIndex],d=arrows[key];
+    if(d&&f&&role==="host"&&!drag){
+      moveFigure(f,f.gx+d[0],f.gy+d[1]);
+      drawGrid(hCanvas,hostState.figures,true)
+    }
+  }
+  function square(e){
+    const r=hCanvas.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)*COLS/r.width),y=Math.floor((e.clientY-r.top)*ROWS/r.height);
+    return x>=0&&x<COLS&&y>=0&&y<ROWS?{x,y}:null
+  }
+  function cancelDrag(e){
+    if(!drag||(e?.pointerId!=null&&e.pointerId!==drag.id))return;
+    drag=null;
+    drawGrid(hCanvas,hostState.figures,true)
+  }
+  const steps=document.querySelectorAll("[data-step]");
+  for(const button of steps)button.onclick=()=>stepFigure(button.dataset.step);
+  $("#toGrid").onclick=()=>{hCanvas.focus({preventScroll:true});hCanvas.scrollIntoView({block:"center"})};
+  $("#backTable").onclick=()=>{$("#h-next-turn").focus({preventScroll:true});$("#h-next-turn").scrollIntoView({block:"center"})};
+  hCanvas.tabIndex=0;
   hCanvas.setAttribute("aria-label","Aktive Figur mit Pfeiltasten bewegen");
   hCanvas.onkeydown=e=>{
-    const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key],f=getSortedFigures()[hostState.turnIndex];
-    if(!d||!f||role!=="host")return;
-    e.preventDefault();f.gx=Math.max(0,Math.min(COLS-1,f.gx+d[0]));f.gy=Math.max(0,Math.min(ROWS-1,f.gy+d[1]));saveHostState();renderHost();broadcastPublicView()
+    if(e.key==="Escape")return cancelDrag();
+    if(e.altKey||e.ctrlKey||e.metaKey||!Object.hasOwn(arrows,e.key))return;
+    e.preventDefault();stepFigure(e.key)
   };
-  hCanvas.addEventListener("pointerdown", e => {
-    if(role!=="host")return;hCanvas.setPointerCapture(e.pointerId);
-    const rect = hCanvas.getBoundingClientRect();
-    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
-    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
-    dragFig = hostState.figures.find(f => f.gx === gx && f.gy === gy) || null;
-    if(dragFig)dragStart={gx,gy};
-  });
-  hCanvas.addEventListener("pointermove", e => {
-    if (!dragFig) return;
-    const rect = hCanvas.getBoundingClientRect();
-    const gx = Math.max(0, Math.min(COLS - 1, Math.floor(((e.clientX - rect.left) / rect.width) * COLS)));
-    const gy = Math.max(0, Math.min(ROWS - 1, Math.floor(((e.clientY - rect.top) / rect.height) * ROWS)));
-    if (dragFig.gx !== gx || dragFig.gy !== gy) {
-      dragFig.gx = gx; dragFig.gy = gy;
-      drawGrid(hCanvas, hostState.figures, true);
-    }
-  });
-  hCanvas.onpointercancel=()=>{if(dragFig)Object.assign(dragFig,dragStart);dragFig=null;renderHost()};window.addEventListener("pointerup", () => {
-    if (dragFig) { dragFig = null; saveHostState(); broadcastPublicView(); }
-  });
+  hCanvas.onpointerdown=e=>{
+    if(role!=="host"||drag||e.button!==0||!e.isPrimary)return;
+    const at=square(e);
+    const f=at&&hostState.figures.findLast(f=>f.gx===at.x&&f.gy===at.y);
+    if(!f)return;
+    hCanvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,f,at};
+    drawGrid(hCanvas,hostState.figures,true)
+  };
+  hCanvas.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const at=square(e);
+    if(at?.x===drag.at?.x&&at?.y===drag.at?.y)return;
+    drag.at=at;
+    drawGrid(hCanvas,hostState.figures,true)
+  };
+  hCanvas.onpointerup=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const at=square(e);
+    if(at)moveFigure(drag.f,at.x,at.y);
+    cancelDrag(e)
+  };
+  hCanvas.onpointercancel=hCanvas.onlostpointercapture=cancelDrag;
+  window.addEventListener("blur",cancelDrag);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelDrag()});
 
   // ---- Dice Buttons ----
   $("#h-dice-btns").innerHTML = DICE.map(d => '<button class="die-btn" data-h-die="' + d + '" title="Würfel mit '+d+' Seiten werfen" aria-label="W'+d+' · Würfel mit '+d+' Seiten werfen">W' + d + '</button>').join("");
@@ -1294,7 +1416,7 @@ tr.active-turn td{background:var(--pale)!important}
     $("#rtc-answer").disabled=r==="host";
     $("#rtc-accept").disabled=r!=="host";
     if(r==="player"){
-      dragFig=null;
+      drag=null;$("#gridStatus").textContent="";
       for(const id of ["h-ini-body","h-peers","h-log"])$("#"+id).replaceChildren();
       hCanvas.width=hCanvas.width;
       $("#new-fig-bonus").value="0";$("#h-die-mod").value="0";
@@ -1302,8 +1424,11 @@ tr.active-turn td{background:var(--pale)!important}
     }
     $('button[data-file="io-imp"]').disabled=r!=="host";
     for(const id of ["io-reset","io-imp"])$("#"+id).disabled=r!=="host";
-    $("#mode-host").classList.toggle("active", r === "host");
-    $("#mode-player").classList.toggle("active", r === "player");
+    for (const mode of ["host", "player"]) {
+      const button = $("#mode-" + mode);
+      button.classList.toggle("active", mode === r);
+      button.setAttribute("aria-pressed", String(mode === r));
+    }
     $("#view-host").style.display = r === "host" ? "" : "none";
     $("#view-player").style.display = r === "player" ? "" : "none";
     if (r === "host") {

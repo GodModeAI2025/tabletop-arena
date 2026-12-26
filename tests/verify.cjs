@@ -35,6 +35,9 @@ async function twoWindows(browser,localFile,source,action){
 
 const fileAction=async(a,b,token)=>{
   await b.click('#mode-player');await b.click('#p-connect')
+  assert.equal(await b.getAttribute('#mode-player','aria-pressed'),'true')
+  assert.equal(await b.getAttribute('#mode-host','aria-pressed'),'false')
+  assert.equal(await a.getAttribute('#mode-host','aria-pressed'),'true')
   await a.fill('#new-fig-name',token)
   await a.click('#h-add-fig')
   await b.waitForFunction(t=>document.querySelector('#p-ini-body').innerText.includes(t),token)
@@ -212,8 +215,37 @@ async function main(engine){
   await t.context().close()
  }
  await p.emulateMedia({colorScheme:'light'})
- await p.locator('#grid-canvas').focus()
+ await p.click('#toGrid')
+ const grid=p.locator('#grid-canvas')
+ const r=await grid.boundingBox()
+ const piece=()=>p.evaluate(()=>testApi.buildPublicView().publicFigures.find(f=>f.id==='f1').gx)
+ const down=async()=>{
+  await p.mouse.move(r.x+r.width*2.5/12,r.y+r.height*3.5/8)
+  await p.mouse.down()
+  await p.mouse.move(r.x+r.width*7.5/12,r.y+r.height*4.5/8,{steps:5})
+ }
+ assert.equal(await piece(),2)
+ await down()
+ assert.match(await p.innerText('#gridStatus'),/C4 → H5/)
+ assert.equal(await piece(),2,'Vorschau gelangt an Mitspieler')
+ await grid.dispatchEvent('pointercancel',{pointerId:991})
+ assert.match(await p.innerText('#gridStatus'),/C4 → H5/)
+ await p.keyboard.press('Escape')
+ await p.mouse.up()
+ assert.equal(await piece(),2)
+ await down()
+ await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ await p.mouse.up()
+ assert.equal(await piece(),2)
+ await down()
+ await p.mouse.up()
+ assert.equal(await piece(),7)
+ await p.click('[data-step=ArrowRight]')
+ assert.match(await p.innerText('#gridStatus'),/L2/)
+ await p.click('[data-step=ArrowLeft]')
+ await grid.focus()
  await p.keyboard.press('ArrowDown')
+ assert.match(await p.innerText('#gridStatus'),/K3/)
  const pub=await p.evaluate(()=>{
    const {state,buildPublicView,handlePacket}=testApi
    state.figures[0].secretNote='SL_TEST';state.figures[1].hidden=true
